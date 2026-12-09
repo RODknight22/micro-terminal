@@ -13,7 +13,15 @@ from micro_terminal.connectors.bonds import BondsConnector, YieldCurvePoint
 from micro_terminal.connectors.crypto import CryptoConnector
 from micro_terminal.connectors.equities import EquitiesConnector
 from micro_terminal.connectors.forex import ForexConnector
+from micro_terminal.connectors.history import (
+    HistoricalCandle,
+    HistoricalCandlesConnector,
+    HistoricalSeries,
+    SQLiteCandleStore,
+)
+from micro_terminal.connectors.macro import MacroConnector, MacroIndicator, MacroSnapshot
 from micro_terminal.connectors.real_estate import RealEstateConnector
+from micro_terminal.connectors.sentiment import FearGreedReading, SentimentConnector
 from micro_terminal.integrations.tradingview import (
     resolve_market_info_url,
     resolve_tradingview_url,
@@ -21,7 +29,7 @@ from micro_terminal.integrations.tradingview import (
 
 
 class MarketSnapshot(BaseModel):
-    """Instantánea agregada de los 5 mercados en EUR más métricas de spread y estado de feeds."""
+    """Instantánea agregada de los 5 mercados en EUR más métricas macro, sentimiento y estado de feeds."""
 
     quotes: list[AssetQuote]
     yield_curve: list[YieldCurvePoint]
@@ -33,6 +41,8 @@ class MarketSnapshot(BaseModel):
     live_count: int = 0
     total_count: int = 0
     feed_status: dict[str, str] = Field(default_factory=dict)
+    fear_greed: FearGreedReading | None = None
+    macro: MacroSnapshot | None = None
 
 
 def _attach_urls(quotes: list[AssetQuote]) -> list[AssetQuote]:
@@ -60,8 +70,9 @@ async def fetch_market_snapshot(
     cache_db_path: Path | None = None,
     ttl_sec: int = 300,
     force_refresh: bool = False,
+    fred_api_key: str | None = None,
 ) -> MarketSnapshot:
-    """Ejecuta los 5 conectores en paralelo, convierte divisas en vivo y calcula spreads."""
+    """Ejecuta los conectores multi-activo, macro BCE y sentimiento en paralelo."""
     cache = SQLiteQuoteCache(db_path=cache_db_path, ttl_sec=ttl_sec) if cache_db_path else None
 
     crypto = CryptoConnector(cache=cache)
@@ -69,14 +80,19 @@ async def fetch_market_snapshot(
     forex = ForexConnector(cache=cache)
     bonds = BondsConnector(cache=cache)
     real_estate = RealEstateConnector(cache=cache)
+    sentiment = SentimentConnector(cache=cache)
+    macro_conn = MacroConnector(cache=cache, fred_api_key=fred_api_key)
 
-    # Primero obtenemos FX junto con crypto y bonos para pasar tipos EUR/USD y EUR/GBP reales
-    # a Equities y Real Estate sin duplicar espera de red.
-    forex_quotes, crypto_quotes, bonds_quotes, yield_curve = await asyncio.gather(
-        forex.fetch_quotes(live=live, force_refresh=force_refresh),
-        crypto.fetch_quotes(live=live, force_refresh=force_refresh),
-        bonds.fetch_quotes(live=live, force_refresh=force_refresh),
-        bonds.fetch_yield_curve(live=live, force_refresh=force_refresh),
+    # Primero obtenemos FX, crypto, bonos, sentimiento Fear & Greed y macro BCE en paralelo.
+    forex_quotes, crypto_quotes, bonds_quotes, yield_curve, fear_greed, macro = (
+        await asyncio.gather(
+            forex.fetch_quotes(live=live, force_refresh=force_refresh),
+            crypto.fetch_quotes(live=live, force_refresh=force_refresh),
+            bonds.fetch_quotes(live=live, force_refresh=force_refresh),
+            bonds.fetch_yield_curve(live=live, force_refresh=force_refresh),
+            sentiment.fetch_fear_greed(live=live, force_refresh=force_refresh),
+            macro_conn.fetch_macro(live=live, force_refresh=force_refresh),
+        )
     )
 
     fx_rates: dict[str, float] = {}
@@ -123,6 +139,8 @@ async def fetch_market_snapshot(
         "forex": _class_feed_status(forex_quotes),
         "bonds": _class_feed_status(bonds_quotes),
         "real_estate": _class_feed_status(reit_quotes),
+        "sentiment": "live" if fear_greed.is_live else "fallback",
+        "macro": "live" if macro.is_live else "fallback",
     }
 
     return MarketSnapshot(
@@ -136,6 +154,8 @@ async def fetch_market_snapshot(
         live_count=live_count,
         total_count=len(all_quotes),
         feed_status=feed_status,
+        fear_greed=fear_greed,
+        macro=macro,
     )
 
 
@@ -144,11 +164,20 @@ __all__ = [
     "BondsConnector",
     "CryptoConnector",
     "EquitiesConnector",
+    "FearGreedReading",
     "ForexConnector",
+    "HistoricalCandle",
+    "HistoricalCandlesConnector",
+    "HistoricalSeries",
+    "MacroConnector",
+    "MacroIndicator",
+    "MacroSnapshot",
     "MarketConnector",
     "MarketSnapshot",
     "RealEstateConnector",
+    "SQLiteCandleStore",
     "SQLiteQuoteCache",
+    "SentimentConnector",
     "YieldCurvePoint",
     "fetch_market_snapshot",
 ]
