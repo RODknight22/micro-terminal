@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 _PORTFOLIO_CLASSES: tuple[str, ...] = (
     "equities",
@@ -18,6 +19,18 @@ _PORTFOLIO_CLASSES: tuple[str, ...] = (
     "crypto",
     "forex_cash",
 )
+_SQLITE_MAX_INT64 = 9_223_372_036_854_775_807
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_csv_cell(value: object) -> object:
+    """Neutraliza prefijos de fórmulas Excel/Sheets para evitar CSV Injection."""
+    if not isinstance(value, str):
+        return value
+    cleaned = value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    if cleaned.startswith(_CSV_FORMULA_PREFIXES) or cleaned.lstrip().startswith(("=", "+", "-", "@")):
+        return f"'{cleaned}"
+    return cleaned
 
 
 class TradeCreate(BaseModel):
@@ -25,11 +38,27 @@ class TradeCreate(BaseModel):
 
     symbol: str = Field(min_length=1, max_length=32)
     asset_class: Literal["crypto", "equities", "forex", "bonds", "real_estate"]
-    amount_eur: float = Field(gt=0)
-    price_eur: float = Field(gt=0)
-    fee_eur: float = Field(default=0.0, ge=0.0)
+    amount_eur: float = Field(gt=0, le=1_000_000_000.0, allow_inf_nan=False)
+    price_eur: float = Field(gt=0, le=1_000_000_000.0, allow_inf_nan=False)
+    fee_eur: float = Field(default=0.0, ge=0.0, le=1_000_000_000.0, allow_inf_nan=False)
     broker: str = Field(default="manual", max_length=60)
     notes: str = Field(default="", max_length=300)
+
+    @field_validator("symbol")
+    @classmethod
+    def _clean_symbol(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned:
+            raise ValueError("symbol no puede estar vacío.")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("symbol contiene caracteres de control no permitidos.")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_fee_vs_amount(self) -> TradeCreate:
+        if self.fee_eur >= self.amount_eur:
+            raise ValueError("fee_eur debe ser estrictamente menor que amount_eur.")
+        return self
 
 
 class TradeRecord(TradeCreate):
@@ -81,6 +110,11 @@ class PortfolioLedger:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.Error:
+            pass
         return conn
 
     def _init_db(self) -> None:
@@ -133,6 +167,8 @@ class PortfolioLedger:
 
         net_invested = trade.amount_eur - trade.fee_eur
         units = round(net_invested / trade.price_eur, 8)
+        if units <= 0.0:
+            raise ValueError("El importe neto dividido por el precio produce 0 unidades.")
         effective_fee_pct = round((trade.fee_eur / trade.amount_eur) * 100.0, 2)
         created_at = datetime.now(timezone.utc).isoformat()
         broker = trade.broker.strip() or "manual"
@@ -189,7 +225,7 @@ class PortfolioLedger:
 
     def list_trades(self, limit: int = 50) -> list[TradeRecord]:
         """Devuelve las operaciones registradas ordenadas por id descendente."""
-        safe_limit = max(0, int(limit))
+        safe_limit = min(1000, max(0, int(limit)))
         conn = self._connect()
         try:
             rows = conn.execute(
@@ -218,9 +254,12 @@ class PortfolioLedger:
 
     def delete_trade(self, trade_id: int) -> bool:
         """Elimina una operación por su id. Devuelve True si existía."""
+        numeric_id = int(trade_id)
+        if not (1 <= numeric_id <= _SQLITE_MAX_INT64):
+            return False
         conn = self._connect()
         try:
-            cursor = conn.execute("DELETE FROM trades WHERE id = ?", (int(trade_id),))
+            cursor = conn.execute("DELETE FROM trades WHERE id = ?", (numeric_id,))
             conn.commit()
             return cursor.rowcount > 0
         finally:
@@ -231,15 +270,32 @@ class PortfolioLedger:
         normalized_prices: dict[str, float] = {}
         if price_map:
             for key, value in price_map.items():
-                normalized_key = key.strip().upper()
-                if normalized_key and value is not None:
-                    normalized_prices[normalized_key] = float(value)
+                normalized_key = str(key).strip().upper()
+                if not normalized_key or value is None:
+                    continue
+                try:
+                    numeric = float(value)
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(numeric) and numeric > 0.0:
+                    normalized_prices[normalized_key] = numeric
 
         conn = self._connect()
         try:
             rows = conn.execute(
                 """
-                SELECT symbol, asset_class, amount_eur, fee_eur, units
+                SELECT
+                    id,
+                    created_at,
+                    symbol,
+                    asset_class,
+                    amount_eur,
+                    price_eur,
+                    fee_eur,
+                    units,
+                    effective_fee_pct,
+                    broker,
+                    notes
                 FROM trades
                 ORDER BY id ASC
                 """
@@ -349,6 +405,7 @@ class PortfolioLedger:
             )
 
         positions.sort(key=lambda p: (-p.market_value_eur, p.symbol, p.asset_class))
+        recent_trades = [self._row_to_trade(row) for row in reversed(rows[-20:])]
 
         return PortfolioSummary(
             total_invested_eur=total_invested_eur,
@@ -359,12 +416,12 @@ class PortfolioLedger:
             fee_drag_pct=fee_drag_pct,
             trades_count=trades_count,
             positions=positions,
-            recent_trades=self.list_trades(limit=20),
+            recent_trades=recent_trades,
             holdings_by_class=holdings_by_class,
         )
 
     def export_csv(self) -> str:
-        """Exporta todas las operaciones del libro mayor en formato CSV."""
+        """Exporta todas las operaciones del libro mayor en formato CSV seguro anti-fórmulas."""
         conn = self._connect()
         try:
             rows = conn.execute(
@@ -407,15 +464,15 @@ class PortfolioLedger:
             writer.writerow(
                 [
                     row["id"],
-                    row["created_at"],
-                    row["symbol"],
-                    row["asset_class"],
+                    _sanitize_csv_cell(row["created_at"]),
+                    _sanitize_csv_cell(row["symbol"]),
+                    _sanitize_csv_cell(row["asset_class"]),
                     row["amount_eur"],
                     row["fee_eur"],
                     row["price_eur"],
                     row["units"],
-                    row["broker"],
-                    row["notes"],
+                    _sanitize_csv_cell(row["broker"]),
+                    _sanitize_csv_cell(row["notes"]),
                 ]
             )
         return buffer.getvalue()

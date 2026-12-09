@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 
 from pydantic import BaseModel
 
@@ -86,7 +87,7 @@ def _fallback_quotes(ten_year_yield: float = 2.45) -> list[AssetQuote]:
 
 
 def _extract_ecb_obs(payload: dict) -> float | None:
-    """Extrae el último valor numérico de una respuesta SDMX JSON del BCE."""
+    """Extrae el último valor numérico finito de una respuesta SDMX JSON del BCE."""
     datasets = payload.get("dataSets")
     if not isinstance(datasets, list) or not datasets:
         return None
@@ -97,9 +98,12 @@ def _extract_ecb_obs(payload: dict) -> float | None:
     observations = first_series.get("observations") if isinstance(first_series, dict) else None
     if not isinstance(observations, dict) or not observations:
         return None
-    first_obs = next(iter(observations.values()))
-    if isinstance(first_obs, list) and first_obs:
-        return round(float(first_obs[0]), 2)
+    last_key = sorted(observations.keys(), key=lambda k: int(k) if str(k).isdigit() else 0)[-1]
+    obs_val = observations[last_key]
+    if isinstance(obs_val, list) and obs_val and obs_val[0] is not None:
+        numeric = float(obs_val[0])
+        if math.isfinite(numeric):
+            return round(numeric, 2)
     return None
 
 
@@ -138,9 +142,14 @@ class BondsConnector:
             resp.raise_for_status()
             meta = resp.json()["chart"]["result"][0]["meta"]
             price = float(meta["regularMarketPrice"])
-            prev_close = float(meta.get("chartPreviousClose") or price)
-            if str(meta.get("currency", "EUR")).upper() != "EUR" or price <= 0:
+            raw_prev = meta.get("previousClose") or meta.get("chartPreviousClose") or price
+            prev_close = float(raw_prev)
+            if str(meta.get("currency", "EUR")).upper() != "EUR":
                 return fallback
+            if not math.isfinite(price) or price <= 0:
+                return fallback
+            if not math.isfinite(prev_close) or prev_close <= 0:
+                prev_close = price
             change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
             return fallback.model_copy(
                 update={

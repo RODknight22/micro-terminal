@@ -153,11 +153,11 @@ _LESSONS: tuple[AcademyLesson, ...] = (
             "pantalla estándar 'Coinbase Simple' cobra comisiones fijas mínimas más "
             "spread oculto cercanos a ~1,99 €–2,49 € por orden (~8–10 % perdido cada "
             "semana). Cambiar a Coinbase Advanced con órdenes Limit Post-Only reduce "
-            "el coste a ~0,15 € (maker fee ~0,6 %), ahorrando unos ~98 €/año reales."
+            "el coste a ~0,10 € por orden (maker fee 0,40 %), ahorrando unos ~98 €/año reales."
         ),
         key_metrics=[
-            "Comisión Coinbase Simple (~2,00–2,49 €/orden) vs Advanced Limit (~0,15 €)",
-            "Ahorro anual estimado en 52 semanas de 25 €: ~96–98 €/año recuperados",
+            "Comisión Coinbase Simple (~1,99–2,49 €/orden) vs Advanced Limit (~0,10 €)",
+            "Ahorro anual estimado en 52 semanas de 25 €: ~98,28 €/año recuperados",
             "Alertas pasivas TradingView: Z-Score <= -1,0 o RSI(14) < 35 en gráfico 1D",
             "Tipo de orden: Limit Post-Only ligeramente bajo el precio Ask actual",
         ],

@@ -157,12 +157,14 @@ def simulate_wealth_paths(
     shocks estocásticos para Step-Up DCA y DCA fijo, permitiendo aislar el impacto
     matemático de escalar aportaciones sin recurrir a apalancamiento.
     """
-    if weekly_eur <= 0.0:
-        raise ValueError("weekly_eur debe ser mayor que 0.")
+    if not math.isfinite(weekly_eur) or weekly_eur <= 0.0:
+        raise ValueError("weekly_eur debe ser finito y mayor que 0.")
     if years <= 0:
         raise ValueError("years debe ser un entero positivo.")
-    if annual_vol_pct < 0.0:
-        raise ValueError("annual_vol_pct no puede ser negativo.")
+    if not math.isfinite(annual_step_up_pct) or annual_step_up_pct < 0.0:
+        raise ValueError("annual_step_up_pct debe ser finito y >= 0.")
+    if not math.isfinite(expected_return_pct) or not math.isfinite(annual_vol_pct) or annual_vol_pct < 0.0:
+        raise ValueError("expected_return_pct y annual_vol_pct deben ser finitos y no negativos.")
     if paths <= 0:
         raise ValueError("paths debe ser al menos 1.")
 
@@ -382,16 +384,16 @@ def solve_qubo_portfolio(
     estados posibles para verificar y garantizar el óptimo global exacto.
     """
     n_assets = len(_QUBO_ASSET_CLASSES)
-    if not 0 <= k_assets <= n_assets:
-        raise ValueError(f"k_assets debe estar entre 0 y {n_assets}.")
-    if risk_aversion < 0.0:
-        raise ValueError("risk_aversion no puede ser negativo.")
-    if weekly_eur < 0.0:
-        raise ValueError("weekly_eur no puede ser negativo.")
+    if not 1 <= k_assets <= n_assets:
+        raise ValueError(f"k_assets debe estar entre 1 y {n_assets}.")
+    if not math.isfinite(risk_aversion) or risk_aversion < 0.0:
+        raise ValueError("risk_aversion debe ser finito y no negativo.")
+    if not math.isfinite(weekly_eur) or weekly_eur < 0.0:
+        raise ValueError("weekly_eur debe ser finito y no negativo.")
     if steps <= 0:
         raise ValueError("steps debe ser un entero positivo.")
 
-    penalty = 2.0
+    penalty = max(2.0, 2.0 + risk_aversion * 1.5)
 
     # 1. Enumeración exacta de los 2^5 = 32 estados cuánticos posibles
     all_candidates: list[tuple[tuple[int, ...], float, float, float]] = []

@@ -15,7 +15,8 @@ _GEMINI_ENDPOINT_TMPL = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
-_DEFAULT_TIMEOUT_SEC = 6.0
+_MODEL_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]+$")
+_DEFAULT_TIMEOUT_SEC = 2.5
 
 
 class ProviderResult(BaseModel):
@@ -77,7 +78,7 @@ class MicroModelProvider:
     ) -> None:
         self.settings = settings or Settings.from_env()
         self._http_client = http_client
-        self.timeout_sec = timeout_sec
+        self.timeout_sec = min(2.5, max(0.1, float(timeout_sec)))
 
     async def generate_json(
         self,
@@ -115,16 +116,18 @@ class MicroModelProvider:
         url: str,
         json_body: dict[str, Any],
         params: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> httpx.Response:
         if self._http_client is not None:
             return await self._http_client.post(
                 url,
                 params=params,
+                headers=headers,
                 json=json_body,
                 timeout=self.timeout_sec,
             )
         async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
-            return await client.post(url, params=params, json=json_body)
+            return await client.post(url, params=params, headers=headers, json=json_body)
 
     async def _call_gemini(
         self,
@@ -134,8 +137,11 @@ class MicroModelProvider:
         api_key = self.settings.gemini_api_key
         if not api_key:
             return None
+        model_name = (self.settings.gemini_model or "").strip()
+        if not _MODEL_NAME_RE.match(model_name):
+            return None
 
-        url = _GEMINI_ENDPOINT_TMPL.format(model=self.settings.gemini_model)
+        url = _GEMINI_ENDPOINT_TMPL.format(model=model_name)
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -147,20 +153,25 @@ class MicroModelProvider:
         }
 
         try:
-            response = await self._post_json(url, body, params={"key": api_key})
+            response = await self._post_json(
+                url,
+                body,
+                headers={"x-goog-api-key": api_key},
+            )
             response.raise_for_status()
             data = response.json()
+            if not isinstance(data, dict):
+                return None
+            raw_text = self._extract_gemini_text(data)
+            parsed = parse_json_safe(raw_text)
+            if parsed is None:
+                return None
+            tokens = self._extract_gemini_tokens(data, system_prompt, user_prompt, raw_text)
         except Exception:
             return None
 
-        raw_text = self._extract_gemini_text(data)
-        parsed = parse_json_safe(raw_text)
-        if parsed is None:
-            return None
-
-        tokens = self._extract_gemini_tokens(data, system_prompt, user_prompt, raw_text)
         return ProviderResult(
-            model_used=self.settings.gemini_model,
+            model_used=model_name,
             raw_text=raw_text,
             parsed_json=parsed,
             estimated_tokens=tokens,
@@ -186,20 +197,20 @@ class MicroModelProvider:
             response = await self._post_json(url, body)
             response.raise_for_status()
             data = response.json()
+            if not isinstance(data, dict):
+                return None
+            raw_text = str(data.get("response", "") or "")
+            parsed = parse_json_safe(raw_text)
+            if parsed is None:
+                return None
+            prompt_tokens = data.get("prompt_eval_count")
+            eval_tokens = data.get("eval_count")
+            if isinstance(prompt_tokens, int) and isinstance(eval_tokens, int):
+                tokens = max(0, prompt_tokens + eval_tokens)
+            else:
+                tokens = estimate_tokens(combined_prompt, raw_text)
         except Exception:
             return None
-
-        raw_text = str(data.get("response", "") or "")
-        parsed = parse_json_safe(raw_text)
-        if parsed is None:
-            return None
-
-        prompt_tokens = data.get("prompt_eval_count")
-        eval_tokens = data.get("eval_count")
-        if isinstance(prompt_tokens, int) and isinstance(eval_tokens, int):
-            tokens = max(0, prompt_tokens + eval_tokens)
-        else:
-            tokens = estimate_tokens(combined_prompt, raw_text)
 
         return ProviderResult(
             model_used=f"ollama:{self.settings.ollama_model}",

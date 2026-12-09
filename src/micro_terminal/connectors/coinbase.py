@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import math
 from typing import Any
 
 from pydantic import BaseModel
@@ -76,7 +78,8 @@ def _fallback_ticker(product_id: str) -> CoinbaseTicker:
 
 def compare_coinbase_execution(order_eur: float = 25.0) -> CoinbaseFeeComparison:
     """Compara Coinbase Simple frente a Coinbase Advanced Limit Post-Only (0.40% maker)."""
-    amount = round(max(0.0, float(order_eur)), 2)
+    raw_order = float(order_eur)
+    amount = round(max(0.0, raw_order), 2) if math.isfinite(raw_order) else 0.0
     if amount <= 0.0:
         return CoinbaseFeeComparison(
             order_eur=0.0,
@@ -127,15 +130,51 @@ class CoinbaseConnector:
         timeout: float = 2.5,
         transport: Any | None = None,
     ) -> None:
-        self.timeout = timeout
+        self.timeout = min(2.5, max(0.1, float(timeout)))
         self.transport = transport
+
+    async def _fetch_one(self, client: httpx.AsyncClient, product_id: str) -> CoinbaseTicker:
+        try:
+            url = COINBASE_EXCHANGE_TICKER_URL.format(product_id=product_id)
+            response = await client.get(url)
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict):
+                return _fallback_ticker(product_id)
+
+            price = float(payload["price"])
+            bid = float(payload["bid"])
+            ask = float(payload["ask"])
+            volume = float(payload.get("volume", 0.0) or 0.0)
+            if (
+                not all(math.isfinite(v) for v in (price, bid, ask, volume))
+                or price <= 0.0
+                or bid <= 0.0
+                or ask <= 0.0
+                or bid > ask
+                or volume < 0.0
+            ):
+                return _fallback_ticker(product_id)
+
+            return CoinbaseTicker(
+                product_id=product_id,
+                price_eur=round(price, 4),
+                bid_eur=round(bid, 4),
+                ask_eur=round(ask, 4),
+                spread_bps=_compute_spread_bps(bid, ask, price),
+                volume_24h=round(volume, 4),
+                is_live=True,
+                source="coinbase-exchange-live",
+            )
+        except Exception:
+            return _fallback_ticker(product_id)
 
     async def fetch_tickers(
         self,
         live: bool = False,
         products: tuple[str, ...] = DEFAULT_PRODUCTS,
     ) -> list[CoinbaseTicker]:
-        """Obtiene tickers en EUR desde Coinbase Exchange o cae suavemente a respaldo."""
+        """Obtiene tickers en EUR en paralelo desde Coinbase Exchange o cae a respaldo."""
         if not live or httpx is None:
             return [_fallback_ticker(product_id) for product_id in products]
 
@@ -143,38 +182,12 @@ class CoinbaseConnector:
         if self.transport is not None:
             client_kwargs["transport"] = self.transport
 
-        tickers: list[CoinbaseTicker] = []
         try:
             async with httpx.AsyncClient(**client_kwargs) as client:
-                for product_id in products:
-                    try:
-                        url = COINBASE_EXCHANGE_TICKER_URL.format(product_id=product_id)
-                        response = await client.get(url)
-                        response.raise_for_status()
-                        payload = response.json()
-
-                        price = float(payload["price"])
-                        bid = float(payload["bid"])
-                        ask = float(payload["ask"])
-                        volume = float(payload.get("volume", 0.0))
-                        if price <= 0.0 or bid <= 0.0 or ask <= 0.0:
-                            raise ValueError("Precio o libro inválido")
-
-                        tickers.append(
-                            CoinbaseTicker(
-                                product_id=product_id,
-                                price_eur=round(price, 4),
-                                bid_eur=round(bid, 4),
-                                ask_eur=round(ask, 4),
-                                spread_bps=_compute_spread_bps(bid, ask, price),
-                                volume_24h=round(volume, 4),
-                                is_live=True,
-                                source="coinbase-exchange-live",
-                            )
-                        )
-                    except Exception:
-                        tickers.append(_fallback_ticker(product_id))
-            return tickers
+                tickers = await asyncio.gather(
+                    *(self._fetch_one(client, product_id) for product_id in products)
+                )
+            return list(tickers)
         except Exception:
             return [_fallback_ticker(product_id) for product_id in products]
 

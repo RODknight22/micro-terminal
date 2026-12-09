@@ -1453,6 +1453,7 @@
           id="cmdInput"
           class="cmd-input"
           type="text"
+          maxlength="100"
           placeholder="Comando <GO>: ALL, CRYPTO, DCA 25, AGENTS, QUANTUM, BACKTEST, PORTFOLIO..."
           aria-label="Comando Bloomberg"
         />
@@ -2103,7 +2104,7 @@
               <div class="trade-form-grid">
                 <div class="field-stack">
                   <label for="alSymbol">Símbolo</label>
-                  <input type="text" id="alSymbol" value="BTC/EUR" required />
+                  <input type="text" id="alSymbol" value="BTC/EUR" maxlength="32" required />
                 </div>
                 <div class="field-stack">
                   <label for="alCondition">Condición</label>
@@ -2120,7 +2121,7 @@
                 </div>
                 <div class="field-stack" style="grid-column: span 2;">
                   <label for="alNote">Nota</label>
-                  <input type="text" id="alNote" placeholder="Ej: Descuento semanal para compra de 25 €" />
+                  <input type="text" id="alNote" maxlength="240" placeholder="Ej: Descuento semanal para compra de 25 €" />
                 </div>
                 <div class="field-stack" style="justify-content: flex-end;">
                   <button type="submit" class="btn-primary" id="createAlertBtn">Crear Alerta</button>
@@ -2195,7 +2196,7 @@
               <div class="trade-form-grid">
                 <div class="field-stack">
                   <label for="trSymbol">Símbolo</label>
-                  <input type="text" id="trSymbol" value="VWCE.DE" required />
+                  <input type="text" id="trSymbol" value="VWCE.DE" maxlength="32" required />
                 </div>
                 <div class="field-stack">
                   <label for="trClass">Clase de Activo</label>
@@ -2221,7 +2222,7 @@
                 </div>
                 <div class="field-stack">
                   <label for="trBroker">Bróker</label>
-                  <input type="text" id="trBroker" value="Trade Republic" placeholder="Coinbase Adv..." />
+                  <input type="text" id="trBroker" value="Trade Republic" maxlength="60" placeholder="Coinbase Adv..." />
                 </div>
               </div>
 
@@ -2364,6 +2365,16 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
+      }
+
+      function safeExternalUrl(raw, fallback = "https://www.tradingview.com/chart/") {
+        try {
+          const parsed = new URL(String(raw || ""));
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+            return parsed.toString();
+          }
+        } catch (_) {}
+        return fallback;
       }
 
       function fmtNum(val, decimals = 2) {
@@ -2640,7 +2651,7 @@
           else if (clean.endsWith("-EUR") || clean.endsWith("/EUR")) tvSym = `COINBASE:${clean.slice(0, -4)}EUR`;
           else if (clean.includes("/")) tvSym = `FX:${clean.replace("/", "")}`;
         }
-        return `https://www.tradingview.com/chart/?symbol=${tvSym}`;
+        return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
       }
 
       function renderInspector() {
@@ -2668,13 +2679,23 @@
         const tv = findTvSummaryForSymbol(asset.symbol);
         const tvLinkEl = $("inspTvLink");
         const infoLinkEl = $("inspInfoLink");
-        const resolvedTvUrl = asset.tradingviewUrl || (tv && tv.tradingview_url) || fallbackTradingViewUrl(asset.symbol);
+        const resolvedTvUrl = safeExternalUrl(
+          asset.tradingviewUrl || (tv && tv.tradingview_url),
+          fallbackTradingViewUrl(asset.symbol)
+        );
         tvLinkEl.href = resolvedTvUrl;
         tvLinkEl.textContent = `Gráfico TradingView (${asset.symbol}) ↗`;
 
         if (infoLinkEl) {
-          infoLinkEl.href = asset.infoUrl || `https://finance.yahoo.com/quote/${encodeURIComponent(asset.symbol)}`;
-          infoLinkEl.textContent = asset.assetClass === "crypto" ? `CoinGecko (${asset.symbol}) ↗` : `Ficha Yahoo (${asset.symbol}) ↗`;
+          const fallbackInfo = `https://finance.yahoo.com/quote/${encodeURIComponent(asset.symbol)}`;
+          const resolvedInfoUrl = safeExternalUrl(asset.infoUrl, fallbackInfo);
+          infoLinkEl.href = resolvedInfoUrl;
+          infoLinkEl.textContent =
+            asset.assetClass === "crypto"
+              ? `CoinGecko (${asset.symbol}) ↗`
+              : resolvedInfoUrl.includes("tradingview.com")
+              ? `Ficha TradingView (${asset.symbol}) ↗`
+              : `Ficha Yahoo (${asset.symbol}) ↗`;
         }
 
         if (tv) {
@@ -2835,9 +2856,12 @@
 
         if (Array.isArray(rawProj) && rawProj.length >= 2) {
           return rawProj.map((p) => {
-            const yrs = Number(p.years ?? p.year ?? p.horizon_years ?? 1);
-            const contributed = Number(p.contributed_eur ?? p.principal_eur ?? state.weeklyEur * 52 * yrs);
-            const projected = Number(p.projected_eur ?? p.value_eur ?? p.total_eur ?? contributed);
+            const rawYrs = Number(p.years ?? p.year ?? p.horizon_years ?? 1);
+            const yrs = Number.isFinite(rawYrs) ? rawYrs : 1;
+            const rawContrib = Number(p.contributed_eur ?? p.principal_eur ?? state.weeklyEur * 52 * yrs);
+            const contributed = Number.isFinite(rawContrib) ? Math.max(0, rawContrib) : 0;
+            const rawProjVal = Number(p.projected_eur ?? p.value_eur ?? p.total_eur ?? contributed);
+            const projected = Number.isFinite(rawProjVal) ? Math.max(0, rawProjVal) : contributed;
             return { years: yrs, contributed, projected };
           });
         }
@@ -2894,7 +2918,7 @@
             <rect x="${cx - barW - 2}" y="${yContrib}" width="${barW}" height="${hContrib}" rx="2" fill="#334155" />
             <rect x="${cx + 2}" y="${yProj}" width="${barW}" height="${hProj}" rx="2" fill="#10b981" />
             <text x="${cx + 2 + barW / 2}" y="${Math.max(11, yProj - 4)}" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">${Math.round(p.projected)}€</text>
-            <text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${p.years}A</text>
+            <text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${escapeHtml(String(p.years))}A</text>
           `;
         });
 
@@ -3072,7 +3096,8 @@
                 : rawStance.includes("CAUT") || rawStance.includes("SELL") || rawStance.includes("AVOID")
                 ? "stance-cautela"
                 : "stance-neutral";
-              const rawScore = Number(sig.score ?? sig.confidence ?? 0);
+              const parsedScore = Number(sig.score ?? sig.confidence ?? 0);
+              const rawScore = Number.isFinite(parsedScore) ? parsedScore : 0;
               const pctScore = Math.max(5, Math.min(100, (rawScore + 100) / 2));
               const agentName = sig.agent_id || sig.agent_name || sig.agent || sig.asset_class || "Especialista";
               const headline = sig.headline || sig.summary || sig.rationale || "";
@@ -3112,10 +3137,13 @@
       /* Quantum & Monte Carlo Lab (Vista 2)                                */
       /* ------------------------------------------------------------------ */
       async function loadQuantumLab() {
-        const weekly = Math.max(1, Number($("qWeeklyInput").value) || 25);
-        const stepUp = Math.max(0, Math.min(50, Number($("qStepUpRange").value) || 0));
-        const years = Math.max(1, Math.min(50, Number($("qYearsRange").value) || 25));
-        const riskAversion = Math.max(0, Math.min(10, Number($("qRiskRange").value) || 0.5));
+        const weekly = Math.max(1, Math.min(10000, Number($("qWeeklyInput").value) || 25));
+        const rawStep = Number($("qStepUpRange").value);
+        const stepUp = Math.max(0, Math.min(50, Number.isFinite(rawStep) ? rawStep : 0));
+        const rawYears = Number($("qYearsRange").value);
+        const years = Math.max(1, Math.min(50, Number.isFinite(rawYears) ? rawYears : 25));
+        const rawRisk = Number($("qRiskRange").value);
+        const riskAversion = Math.max(0, Math.min(10, Number.isFinite(rawRisk) ? rawRisk : 0.5));
 
         $("quantStatus").textContent = "Calculando Monte Carlo, Kelly y QUBO...";
         const btn = $("runQuantBtn");
@@ -3170,8 +3198,10 @@
         renderMonteCarloSvg(mc);
 
         // Quarter-Kelly Barbell
-        const core = Number(kelly.core_eur ?? 0);
-        const sat = Number(kelly.satellite_eur ?? 0);
+        const rawCore = Number(kelly.core_eur ?? 0);
+        const rawSat = Number(kelly.satellite_eur ?? 0);
+        const core = Number.isFinite(rawCore) ? Math.max(0, rawCore) : 0;
+        const sat = Number.isFinite(rawSat) ? Math.max(0, rawSat) : 0;
         const total = Math.max(0.01, core + sat);
         const corePct = (core / total) * 100;
         const satPct = 100 - corePct;
@@ -3203,7 +3233,16 @@
 
       function renderMonteCarloSvg(mc) {
         const svg = $("monteCarloSvg");
-        const milestones = Array.isArray(mc.milestones) ? mc.milestones : [];
+        const rawMilestones = Array.isArray(mc.milestones) ? mc.milestones : [];
+        const milestones = rawMilestones
+          .map((m) => ({
+            year: Number(m.year),
+            p10_eur: Number.isFinite(Number(m.p10_eur)) ? Number(m.p10_eur) : 0,
+            p50_eur: Number.isFinite(Number(m.p50_eur)) ? Number(m.p50_eur) : 0,
+            p90_eur: Number.isFinite(Number(m.p90_eur)) ? Number(m.p90_eur) : 0,
+            flat_dca_p50_eur: Number.isFinite(Number(m.flat_dca_p50_eur)) ? Number(m.flat_dca_p50_eur) : 0,
+          }))
+          .filter((m) => Number.isFinite(m.year) && m.year >= 0);
         if (milestones.length === 0) {
           svg.innerHTML = `<text x="340" y="110" text-anchor="middle" fill="#64748b" font-size="12" font-family="monospace">Sin hitos de simulación</text>`;
           return;
@@ -3246,7 +3285,7 @@
         const bandPath = `${p90Path} L ${p10Rev} Z`;
 
         const xLabels = pts
-          .map((p) => `<text x="${xOf(p.year).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${p.year}A</text>`)
+          .map((p) => `<text x="${xOf(p.year).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${escapeHtml(String(p.year))}A</text>`)
           .join("");
 
         const dots = milestones
@@ -3512,7 +3551,7 @@
                   <td class="num mono">${zSign}${fmtNum(s.bollinger_zscore, 2)}</td>
                   <td class="mono">${escapeHtml(s.ema_trend)}</td>
                   <td><span class="tv-pill ${sigCls}">${escapeHtml(s.signal)}</span></td>
-                  <td><a href="${escapeHtml(s.tradingview_url)}" target="_blank" rel="noopener noreferrer">Gráfico ↗</a></td>
+                  <td><a href="${escapeHtml(safeExternalUrl(s.tradingview_url, fallbackTradingViewUrl(s.symbol)))}" target="_blank" rel="noopener noreferrer">Gráfico ↗</a></td>
                 </tr>
               `;
             })
@@ -3709,15 +3748,27 @@
       async function submitTrade(e) {
         e.preventDefault();
         const btn = $("submitTradeBtn");
+        const rawAmount = Number($("trAmount").value);
+        const rawPrice = Number($("trPrice").value);
+        const rawFee = Number($("trFee").value || 0);
+        if (!Number.isFinite(rawAmount) || rawAmount <= 0 || !Number.isFinite(rawPrice) || rawPrice <= 0) {
+          $("tradeFeedback").textContent = "Error: importe y precio deben ser mayores que 0.";
+          return;
+        }
+        if (!Number.isFinite(rawFee) || rawFee < 0 || rawFee >= rawAmount) {
+          $("tradeFeedback").textContent = "Error: la comisión debe ser >= 0 y menor que el importe.";
+          return;
+        }
+
         btn.disabled = true;
         $("tradeFeedback").textContent = "Guardando operación...";
 
         const payload = {
           symbol: $("trSymbol").value.trim().toUpperCase(),
           asset_class: $("trClass").value,
-          amount_eur: Number($("trAmount").value) || 25,
-          price_eur: Number($("trPrice").value) || 1,
-          fee_eur: Math.max(0, Number($("trFee").value) || 0),
+          amount_eur: rawAmount,
+          price_eur: rawPrice,
+          fee_eur: rawFee,
           broker: $("trBroker").value.trim() || "manual",
         };
 
@@ -3727,7 +3778,14 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) {
+            let errDetail = `HTTP ${res.status}`;
+            try {
+              const errBody = await res.json();
+              if (errBody && errBody.detail) errDetail = String(errBody.detail);
+            } catch (_) {}
+            throw new Error(errDetail);
+          }
           $("tradeFeedback").textContent = `Compra de ${fmtEur(payload.amount_eur)} en ${payload.symbol} guardada ✓`;
           await loadPortfolio();
           if (state.usePortfolioHoldings) {
@@ -4018,10 +4076,10 @@
           return;
         }
 
-        // Match ticker symbol in Monitor
-        const found = state.normalizedAssets.find(
-          (a) => a.symbol.toUpperCase() === cmd || a.symbol.toUpperCase().includes(cmd)
-        );
+        // Match ticker symbol in Monitor (exact match first, then substring)
+        const found =
+          state.normalizedAssets.find((a) => a.symbol.toUpperCase() === cmd) ||
+          state.normalizedAssets.find((a) => a.symbol.toUpperCase().includes(cmd));
         if (found) {
           setView("terminal");
           setFilter("ALL");
