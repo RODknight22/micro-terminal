@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "micro-terminal"
-version = "0.3.0"
+version = "0.4.0"
 description = "Terminal financiera personal estilo Bloomberg a escala, open source y optimizada para invertir 25 EUR/semana con micro-agentes ligeros"
 readme = "README.md"
 license = { file = "LICENSE" }

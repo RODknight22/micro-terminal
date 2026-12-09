@@ -39,5 +39,6 @@ En lugar de dividir 25 € en 5 compras minúsculas de 5 € cada lunes:
 
 - **v0.1.0**: Estructura Gitflow, 5 conectores EUR con caché SQLite y fallback, motor DCA 25 €/sem, enjambre de 6 micro-agentes (`Hydrogen` / `Ollama` / `Quant`) y Terminal Web Bloomberg base.
 - **v0.2.0**: Conector Coinbase Exchange + comparador Simple vs Advanced, indicadores RSI/EMA/Z-Score y Webhooks TradingView, Laboratorio Quant & Quantum (`Monte Carlo Step-Up`, `Quarter-Kelly Barbell`, `Solver QUBO/Ising`) y Academia práctica de Bienes Raíces.
-- **v0.3.0 (Release actual)**: Libro contable personal en SQLite con exportación CSV integrado con rotación DCA, Backtester semanal `DCA Estándar` vs `Quant Z-Score DCA`, y Terminal Web unificada de 3 vistas (`TERMINAL`, `QUANTUM & BACKTEST`, `CARTERA & ACADEMIA`).
-- **v1.0.0**: Sincronización en vivo programada (`feature/live-market-feeds`), alertas automáticas y apertura como repositorio **Open Source** público bajo licencia MIT.
+- **v0.3.0**: Libro contable personal en SQLite con exportación CSV integrado con rotación DCA, Backtester semanal `DCA Estándar` vs `Quant Z-Score DCA`, y Terminal Web unificada de 3 vistas (`TERMINAL`, `QUANTUM & BACKTEST`, `CARTERA & ACADEMIA`).
+- **v0.4.0 (Release actual)**: Feeds en vivo (`--live` / auto-refresh), alertas automáticas SQLite (`ALERTS`), velas históricas reales en SQLite (`Coinbase` / `Yahoo` / `Stooq`), índice `Fear & Greed` contrarian, indicadores macro BCE (`HICP`, facilidad de depósito, `Euríbor 12M` + `FRED_API_KEY` opcional) y hardening CIA (`MICRO_TERMINAL_API_TOKEN`, cabeceras HTTP, saneamiento CSV/XSS).
+- **v1.0.0**: Alertas push externas (`ntfy.sh` / Telegram), importador CSV de brókers, módulo fiscal FIFO España y lanzamiento Open Source público v1.0.
