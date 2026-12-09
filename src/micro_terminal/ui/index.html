@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MICRO-TERMINAL v0.1 // 25 EUR/SEM</title>
+  <title>MICRO-TERMINAL v0.3.0 // 25 EUR/SEM</title>
   <style>
     :root {
       --bg-root: #0a0e14;
@@ -43,6 +43,15 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
     .mono {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
@@ -52,11 +61,11 @@
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 60;
       background: rgba(10, 14, 20, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border-bright);
-      padding: 10px 16px;
+      padding: 9px 16px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -82,7 +91,7 @@
       color: #000000;
       font-family: var(--font-mono);
       font-weight: 800;
-      font-size: 12px;
+      font-size: 11px;
       letter-spacing: 0.06em;
       padding: 3px 8px;
       border-radius: 3px;
@@ -98,8 +107,8 @@
 
     .cmd-box {
       flex: 1;
-      min-width: 260px;
-      max-width: 620px;
+      min-width: 240px;
+      max-width: 560px;
       display: flex;
       align-items: center;
       background: #070a0f;
@@ -200,55 +209,6 @@
       box-shadow: 0 0 6px var(--red);
     }
 
-    .quick-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .quick-buttons {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .qbtn {
-      background: var(--bg-panel);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .qbtn:hover {
-      border-color: var(--amber);
-      color: var(--text-primary);
-    }
-
-    .qbtn.active {
-      background: var(--amber-soft);
-      border-color: var(--amber);
-      color: var(--amber);
-    }
-
-    .qbtn.accent-cyan {
-      border-color: rgba(56, 189, 248, 0.4);
-      color: var(--cyan);
-    }
-
-    .qbtn.accent-cyan:hover {
-      background: var(--cyan-soft);
-      border-color: var(--cyan);
-    }
-
     .live-toggle {
       display: inline-flex;
       align-items: center;
@@ -275,14 +235,139 @@
       background: var(--green-soft);
     }
 
-    /* Main Grid Layout */
+    /* View Tabs & Quick Bar */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      border-radius: 5px;
+      padding: 3px;
+    }
+
+    .view-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 3px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: all 0.14s ease;
+    }
+
+    .view-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .view-tab.active {
+      background: var(--amber);
+      color: #000000;
+      border-color: var(--amber);
+    }
+
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-buttons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .quick-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-bright);
+      margin: 0 4px;
+    }
+
+    .qbtn {
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .qbtn:hover {
+      border-color: var(--amber);
+      color: var(--text-primary);
+    }
+
+    .qbtn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .qbtn.accent-cyan {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+    }
+
+    .qbtn.accent-cyan:hover,
+    .qbtn.accent-cyan.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .qbtn.accent-green {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--green);
+    }
+
+    .qbtn.accent-green:hover,
+    .qbtn.accent-green.active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* Views & Workspace Grid */
+    .workspace {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 12px 16px 32px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
     .terminal-grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
       gap: 12px;
-      padding: 12px 16px 28px;
-      max-width: 1720px;
-      margin: 0 auto;
     }
 
     .panel {
@@ -292,11 +377,12 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .panel.highlight {
       border-color: var(--amber);
-      box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.25);
+      box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.28);
     }
 
     .panel-1 { grid-column: span 7; }
@@ -304,8 +390,14 @@
     .panel-3 { grid-column: span 5; }
     .panel-4 { grid-column: span 7; }
 
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-12 { grid-column: span 12; }
+
     @media (max-width: 1180px) {
-      .panel-1, .panel-2, .panel-3, .panel-4 {
+      .panel-1, .panel-2, .panel-3, .panel-4,
+      .span-7, .span-5, .span-6 {
         grid-column: span 12;
       }
     }
@@ -337,6 +429,14 @@
       border-radius: 2px;
     }
 
+    .panel-code.amber {
+      background: var(--amber);
+    }
+
+    .panel-code.green {
+      background: var(--green);
+    }
+
     .panel-title {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -358,6 +458,119 @@
       flex-direction: column;
       gap: 12px;
       flex: 1;
+    }
+
+    /* Buttons & Inputs */
+    .btn-primary {
+      background: linear-gradient(135deg, #ff9900, #f59e0b);
+      color: #000000;
+      border: none;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 7px 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: filter 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      background: var(--bg-panel-alt);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 6px 11px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .btn-danger-xs {
+      background: var(--red-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .btn-danger-xs:hover {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--amber);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 10px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .checkbox-row.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
     }
 
     /* Panel 1: Market Table & Inspector */
@@ -398,7 +611,7 @@
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 4px;
-      max-height: 360px;
+      max-height: 340px;
       overflow-y: auto;
     }
 
@@ -422,6 +635,7 @@
       padding: 7px 10px;
       border-bottom: 1px solid var(--border-bright);
       white-space: nowrap;
+      z-index: 2;
     }
 
     thead th.num, tbody td.num {
@@ -474,6 +688,8 @@
     .pos { color: var(--green); }
     .neg { color: var(--red); }
     .flat { color: var(--text-secondary); }
+    .amber-txt { color: var(--amber); }
+    .cyan-txt { color: var(--cyan); }
 
     .src-badge {
       font-family: var(--font-mono);
@@ -528,6 +744,53 @@
       margin-top: 2px;
     }
 
+    .tv-insp-bar {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tv-badge-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tv-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--border-bright);
+      background: #070a0f;
+      color: var(--text-secondary);
+    }
+
+    .tv-pill.buy {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--green);
+    }
+
+    .tv-pill.over {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .tv-pill.neutral {
+      background: var(--amber-soft);
+      border-color: rgba(255, 153, 0, 0.45);
+      color: var(--amber);
+    }
+
     /* Panel 2: DCA Planner */
     .controls-grid {
       display: grid;
@@ -559,33 +822,13 @@
       font-size: 10px;
       color: var(--text-secondary);
       text-transform: uppercase;
+      gap: 8px;
     }
 
     .ctrl-row {
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--amber);
-      cursor: pointer;
-    }
-
-    input[type="number"], select {
-      background: #070a0f;
-      border: 1px solid var(--border-bright);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 5px 8px;
-      border-radius: 3px;
-      outline: none;
-    }
-
-    input[type="number"]:focus, select:focus {
-      border-color: var(--amber);
     }
 
     .seg-group {
@@ -746,6 +989,8 @@
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-secondary);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .svg-box {
@@ -754,11 +999,35 @@
       display: block;
     }
 
-    /* Panel 3: Yield Curve & Spread */
-    .spread-kpi-grid {
+    /* KPI Cards */
+    .kpi-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .kpi-grid-3, .kpi-grid-4, .kpi-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid-3, .kpi-grid-4, .kpi-grid-2 {
+        grid-template-columns: 1fr;
+      }
     }
 
     .kpi-card {
@@ -773,11 +1042,12 @@
       font-size: 10px;
       color: var(--text-muted);
       text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .kpi-val {
       font-family: var(--font-mono);
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
       margin-top: 3px;
     }
@@ -815,29 +1085,6 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-    }
-
-    .btn-swarm {
-      background: linear-gradient(135deg, #ff9900, #f59e0b);
-      color: #000000;
-      border: none;
-      font-family: var(--font-mono);
-      font-weight: 800;
-      font-size: 12px;
-      padding: 8px 14px;
-      border-radius: 4px;
-      cursor: pointer;
-      letter-spacing: 0.03em;
-      transition: filter 0.14s ease;
-    }
-
-    .btn-swarm:hover {
-      filter: brightness(1.1);
-    }
-
-    .btn-swarm:disabled {
-      opacity: 0.6;
-      cursor: wait;
     }
 
     .agents-grid {
@@ -955,6 +1202,231 @@
       padding-top: 6px;
     }
 
+    /* Vista 2: Quantum Lab, Backtester, Coinbase & TV */
+    .quant-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (max-width: 900px) {
+      .quant-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .barbell-track {
+      height: 14px;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+    }
+
+    .barbell-core {
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      height: 100%;
+    }
+
+    .barbell-sat {
+      background: linear-gradient(90deg, #f59e0b, #ff9900);
+      height: 100%;
+    }
+
+    .qubo-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .qubo-chip {
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .reality-note {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .alert-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .alert-item {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Vista 3: Portfolio & Academy */
+    .trade-form-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (max-width: 1100px) {
+      .trade-form-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .trade-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-stack label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .symbol-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .sym-chip {
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .sym-chip.active,
+    .sym-chip:hover {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+
+    .lessons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .lessons-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lesson-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .lesson-card:hover {
+      border-color: var(--cyan);
+    }
+
+    .lesson-card.active {
+      border-color: var(--amber);
+      background: rgba(255, 153, 0, 0.08);
+    }
+
+    .lesson-detail-box {
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .rule-25-box {
+      background: var(--green-soft);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #a7f3d0;
+    }
+
+    .glossary-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .glossary-btn {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .glossary-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .glossary-detail {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
     .empty-note {
       font-family: var(--font-mono);
       font-size: 11px;
@@ -972,7 +1444,7 @@
     <div class="topbar-row">
       <div class="brand">
         <span class="brand-mark">BLOOMBERG // SCALE</span>
-        <span class="brand-title">MICRO-TERMINAL v0.1 // 25 €/SEM</span>
+        <span class="brand-title">MICRO-TERMINAL v0.3.0 // 25 €/SEM</span>
       </div>
 
       <form class="cmd-box" id="cmdForm" autocomplete="off">
@@ -981,7 +1453,7 @@
           id="cmdInput"
           class="cmd-input"
           type="text"
-          placeholder="Escribe CRYPTO, STOCKS, FX, BONDS, REIT, DCA 25, AGENTS..."
+          placeholder="Comando <GO>: ALL, CRYPTO, DCA 25, AGENTS, QUANTUM, BACKTEST, PORTFOLIO..."
           aria-label="Comando Bloomberg"
         />
         <span class="cmd-kbd">/ o Ctrl+K</span>
@@ -1000,250 +1472,788 @@
       </div>
     </div>
 
+    <div class="nav-bar">
+      <div class="view-tabs" id="viewTabs" role="tablist" aria-label="Vistas de trabajo">
+        <button type="button" class="view-tab active" data-view="terminal" role="tab">1 · TERMINAL</button>
+        <button type="button" class="view-tab" data-view="quantum" role="tab">2 · QUANTUM &amp; BACKTEST</button>
+        <button type="button" class="view-tab" data-view="portfolio" role="tab">3 · CARTERA &amp; ACADEMIA</button>
+      </div>
+
+      <div class="panel-meta mono" id="cmdFeedback">Listo · Atajo `/` o `Ctrl+K` para comandos &lt;GO&gt;</div>
+    </div>
+
     <div class="quick-bar">
       <div class="quick-buttons" id="quickButtons">
-        <button type="button" class="qbtn active" data-cmd="ALL">TODO</button>
-        <button type="button" class="qbtn" data-cmd="CRYPTO">CRIPTO</button>
-        <button type="button" class="qbtn" data-cmd="STOCKS">ACCIONES</button>
-        <button type="button" class="qbtn" data-cmd="FX">DIVISAS</button>
-        <button type="button" class="qbtn" data-cmd="BONDS">BONOS</button>
-        <button type="button" class="qbtn" data-cmd="REIT">INMOBILIARIO</button>
-        <button type="button" class="qbtn accent-cyan" data-cmd="DCA 25">PLAN 25 €</button>
-        <button type="button" class="qbtn accent-cyan" data-cmd="AGENTS">AGENTES</button>
+        <button type="button" class="qbtn active" data-cmd="ALL">ALL</button>
+        <button type="button" class="qbtn" data-cmd="CRYPTO">CRYPTO</button>
+        <button type="button" class="qbtn" data-cmd="STOCKS">STOCKS</button>
+        <button type="button" class="qbtn" data-cmd="FX">FX</button>
+        <button type="button" class="qbtn" data-cmd="BONDS">BONDS</button>
+        <button type="button" class="qbtn" data-cmd="REIT">REIT</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="DCA 25">DCA 25</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="AGENTS">AGENTS</button>
+        <span class="quick-sep" aria-hidden="true"></span>
+        <button type="button" class="qbtn accent-cyan" data-cmd="QUANTUM">QUANTUM</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="BACKTEST">BACKTEST</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="COINBASE">COINBASE</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="TV">TV</button>
+        <span class="quick-sep" aria-hidden="true"></span>
+        <button type="button" class="qbtn accent-green" data-cmd="PORTFOLIO">PORTFOLIO</button>
+        <button type="button" class="qbtn accent-green" data-cmd="APRENDER">APRENDER</button>
       </div>
-      <div class="panel-meta mono" id="cmdFeedback">Listo · Atajo `/` para comandos</div>
     </div>
   </header>
 
-  <!-- 4-Panel Responsive Terminal Workspace -->
-  <main class="terminal-grid">
-    <!-- PANEL 1: Multi-Asset Monitor -->
-    <section class="panel panel-1" id="panelMarkets">
-      <div class="panel-header">
-        <div class="panel-title-wrap">
-          <span class="panel-code">MKT</span>
-          <h2 class="panel-title">Monitor Multi-Activo en EUR</h2>
-        </div>
-        <span class="panel-meta mono" id="marketsMeta">Cargando activos...</span>
-      </div>
-      <div class="panel-body">
-        <div class="filter-strip">
-          <div class="filter-pills" id="assetFilterPills">
-            <button type="button" class="pill active" data-filter="ALL">Todos</button>
-            <button type="button" class="pill" data-filter="crypto">Cripto</button>
-            <button type="button" class="pill" data-filter="stocks">Acciones</button>
-            <button type="button" class="pill" data-filter="fx">Divisas</button>
-            <button type="button" class="pill" data-filter="bonds">Bonos</button>
-            <button type="button" class="pill" data-filter="reit">Inmobiliario</button>
-          </div>
-          <span class="panel-meta mono" id="assetCountLabel">0 instrumentos</span>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Símbolo</th>
-                <th>Nombre</th>
-                <th>Clase</th>
-                <th class="num">Precio</th>
-                <th class="num">Var. 24h</th>
-                <th class="num">Yield %</th>
-                <th class="num">Orden Mín.</th>
-                <th>Fuente</th>
-              </tr>
-            </thead>
-            <tbody id="marketsTableBody">
-              <tr><td colspan="8" class="empty-note">Cargando snapshot de mercado...</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="inspector" id="assetInspector">
-          <div>
-            <div class="insp-label">Activo Seleccionado</div>
-            <div class="insp-value" id="inspSymbol">—</div>
-            <div class="insp-sub" id="inspName">Haz clic en cualquier fila para inspeccionar</div>
-          </div>
-          <div>
-            <div class="insp-label">Con <span id="inspBudget">25.00</span> € Compras</div>
-            <div class="insp-value pos" id="inspUnits">—</div>
-            <div class="insp-sub" id="inspNet">Neto tras comisión fija</div>
-          </div>
-          <div>
-            <div class="insp-label">Renta Anual Estimada</div>
-            <div class="insp-value" id="inspAnnualYield">—</div>
-            <div class="insp-sub" id="inspYieldRate">Yield % del instrumento</div>
-          </div>
-          <div>
-            <div class="insp-label">Viabilidad Micro-Orden</div>
-            <div class="insp-value" id="inspViability">—</div>
-            <div class="insp-sub" id="inspMinOrder">Orden mínima del mercado</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PANEL 2: Weekly DCA 25 EUR Planner + Fee Shield -->
-    <section class="panel panel-2" id="panelDca">
-      <div class="panel-header">
-        <div class="panel-title-wrap">
-          <span class="panel-code">DCA</span>
-          <h2 class="panel-title">Planificador Semanal 25 € + Escudo Anti-Comisiones</h2>
-        </div>
-        <span class="panel-meta mono" id="dcaMeta">100.00 €/mes</span>
-      </div>
-      <div class="panel-body">
-        <div class="controls-grid">
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <span>Presupuesto Semanal</span>
-              <span class="mono" id="weeklySliderVal">25.00 €</span>
+  <main class="workspace">
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: TERMINAL (4 Paneles Clásicos Mejorados)                      -->
+    <!-- ===================================================================== -->
+    <section id="view-terminal" class="view-section active">
+      <div class="terminal-grid">
+        <!-- PANEL 1: Multi-Asset Monitor + TradingView Signal -->
+        <section class="panel panel-1" id="panelMarkets">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">MKT</span>
+              <h2 class="panel-title">Monitor Multi-Activo en EUR</h2>
             </div>
-            <div class="ctrl-row">
-              <input type="range" id="weeklySlider" min="5" max="200" step="5" value="25" />
-              <input type="number" id="weeklyInput" min="1" max="10000" step="1" value="25" style="width: 74px;" />
-            </div>
+            <span class="panel-meta mono" id="marketsMeta">Cargando activos...</span>
           </div>
-
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <span>Perfil de Riesgo</span>
-              <span class="mono">DCA</span>
-            </div>
-            <select id="profileSelect">
-              <option value="conservador">Conservador (Bonos + REIT + Core)</option>
-              <option value="equilibrado" selected>Equilibrado (Multi-Activo)</option>
-              <option value="crecimiento">Crecimiento (Acciones + Cripto)</option>
-            </select>
-          </div>
-
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <span>Modo de Ejecución</span>
-              <span class="mono">1-ORDEN VS SPLIT</span>
-            </div>
-            <div class="seg-group" id="modeToggle">
-              <button type="button" class="seg-btn active" data-mode="rotation">Rotación 1-Orden</button>
-              <button type="button" class="seg-btn" data-mode="split">Fraccionado</button>
-            </div>
-          </div>
-
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <span>Comisión Fija Bróker</span>
-              <span class="mono" id="feePctInfo">+0.20% var</span>
-            </div>
-            <div class="ctrl-row">
-              <div class="fee-presets">
-                <button type="button" class="fee-chip active" data-fee="0">0.00 €</button>
-                <button type="button" class="fee-chip" data-fee="0.5">0.50 €</button>
-                <button type="button" class="fee-chip" data-fee="1">1.00 €</button>
+          <div class="panel-body">
+            <div class="filter-strip">
+              <div class="filter-pills" id="assetFilterPills">
+                <button type="button" class="pill active" data-filter="ALL">Todos</button>
+                <button type="button" class="pill" data-filter="crypto">Cripto</button>
+                <button type="button" class="pill" data-filter="stocks">Acciones</button>
+                <button type="button" class="pill" data-filter="fx">Divisas</button>
+                <button type="button" class="pill" data-filter="bonds">Bonos</button>
+                <button type="button" class="pill" data-filter="reit">Inmobiliario</button>
               </div>
-              <input type="number" id="fixedFeeInput" min="0" max="50" step="0.1" value="0.00" style="width: 68px;" />
+              <span class="panel-meta mono" id="assetCountLabel">0 instrumentos</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Símbolo</th>
+                    <th>Nombre</th>
+                    <th>Clase</th>
+                    <th class="num">Precio</th>
+                    <th class="num">Var. 24h</th>
+                    <th class="num">Yield %</th>
+                    <th class="num">Orden Mín.</th>
+                    <th>Fuente</th>
+                  </tr>
+                </thead>
+                <tbody id="marketsTableBody">
+                  <tr><td colspan="8" class="empty-note">Cargando snapshot de mercado...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="inspector" id="assetInspector">
+              <div>
+                <div class="insp-label">Activo Seleccionado</div>
+                <div class="insp-value" id="inspSymbol">—</div>
+                <div class="insp-sub" id="inspName">Haz clic en cualquier fila para inspeccionar</div>
+              </div>
+              <div>
+                <div class="insp-label">Con <span id="inspBudget">25.00</span> € Compras</div>
+                <div class="insp-value pos" id="inspUnits">—</div>
+                <div class="insp-sub" id="inspNet">Neto tras comisión fija</div>
+              </div>
+              <div>
+                <div class="insp-label">Renta Anual Estimada</div>
+                <div class="insp-value" id="inspAnnualYield">—</div>
+                <div class="insp-sub" id="inspYieldRate">Yield % del instrumento</div>
+              </div>
+              <div>
+                <div class="insp-label">Viabilidad Micro-Orden</div>
+                <div class="insp-value" id="inspViability">—</div>
+                <div class="insp-sub" id="inspMinOrder">Orden mínima del mercado</div>
+              </div>
+
+              <div class="tv-insp-bar">
+                <div class="tv-badge-group" id="inspTvBadges">
+                  <span class="tv-pill">TradingView: cargando señales...</span>
+                </div>
+                <a
+                  id="inspTvLink"
+                  class="btn-secondary"
+                  href="https://www.tradingview.com/chart/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir gráfico TradingView ↗
+                </a>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div id="feeShieldBox" class="shield-alert ok">
-          <span class="shield-tag" id="feeShieldTag">ESCUDO OK</span>
-          <div id="feeShieldMsg">Calculando impacto de comisiones...</div>
-        </div>
-
-        <div>
-          <div class="ctrl-label" style="margin-bottom: 6px;">
-            <span>Calendario 4 Semanas (1 Mes)</span>
-            <span class="mono" id="monthlyTotalLabel">100.00 € / mes</span>
+        <!-- PANEL 2: Weekly DCA 25 EUR Planner + Fee Shield + SQLite Holdings -->
+        <section class="panel panel-2" id="panelDca">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">DCA</span>
+              <h2 class="panel-title">Planificador Semanal 25 € + Escudo Anti-Comisiones</h2>
+            </div>
+            <span class="panel-meta mono" id="dcaMeta">100.00 €/mes</span>
           </div>
-          <div class="weeks-grid" id="weeksGrid"></div>
-        </div>
+          <div class="panel-body">
+            <div class="controls-grid">
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Presupuesto Semanal</span>
+                  <span class="mono" id="weeklySliderVal">25.00 €</span>
+                </div>
+                <div class="ctrl-row">
+                  <input type="range" id="weeklySlider" min="5" max="200" step="5" value="25" />
+                  <input type="number" id="weeklyInput" min="1" max="10000" step="1" value="25" style="width: 74px;" />
+                </div>
+              </div>
 
-        <div class="chart-card">
-          <div class="chart-head">
-            <span>CRECIMIENTO COMPUESTO ESTIMADO (1 · 3 · 5 · 10 AÑOS)</span>
-            <span class="mono" id="growthSummaryLabel" style="color: var(--green);">—</span>
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Perfil de Riesgo</span>
+                  <span class="mono">DCA</span>
+                </div>
+                <select id="profileSelect">
+                  <option value="conservador">Conservador (Bonos + REIT + Core)</option>
+                  <option value="equilibrado" selected>Equilibrado (Multi-Activo)</option>
+                  <option value="crecimiento">Crecimiento (Acciones + Cripto)</option>
+                </select>
+              </div>
+
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Modo de Ejecución</span>
+                  <span class="mono">1-ORDEN VS SPLIT</span>
+                </div>
+                <div class="seg-group" id="modeToggle">
+                  <button type="button" class="seg-btn active" data-mode="rotation">Rotación 1-Orden</button>
+                  <button type="button" class="seg-btn" data-mode="split">Fraccionado</button>
+                </div>
+              </div>
+
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Comisión Fija Bróker</span>
+                  <span class="mono" id="feePctInfo">+0.20% var</span>
+                </div>
+                <div class="ctrl-row">
+                  <div class="fee-presets">
+                    <button type="button" class="fee-chip active" data-fee="0">0.00 €</button>
+                    <button type="button" class="fee-chip" data-fee="0.5">0.50 €</button>
+                    <button type="button" class="fee-chip" data-fee="1">1.00 €</button>
+                  </div>
+                  <input type="number" id="fixedFeeInput" min="0" max="50" step="0.1" value="0.00" style="width: 68px;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-strip">
+              <label class="checkbox-row" id="usePortfolioWrap">
+                <input type="checkbox" id="usePortfolioCheck" />
+                <span>Usar mi cartera real SQLite (rebalanceo según tenencias reales)</span>
+              </label>
+              <span class="panel-meta mono" id="dcaPortfolioNote">Simulación base</span>
+            </div>
+
+            <div id="feeShieldBox" class="shield-alert ok">
+              <span class="shield-tag" id="feeShieldTag">ESCUDO OK</span>
+              <div id="feeShieldMsg">Calculando impacto de comisiones...</div>
+            </div>
+
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Calendario 4 Semanas (1 Mes)</span>
+                <span class="mono" id="monthlyTotalLabel">100.00 € / mes</span>
+              </div>
+              <div class="weeks-grid" id="weeksGrid"></div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <span>CRECIMIENTO COMPUESTO ESTIMADO (1 · 3 · 5 · 10 AÑOS)</span>
+                <span class="mono" id="growthSummaryLabel" style="color: var(--green);">—</span>
+              </div>
+              <svg id="growthSvg" class="svg-box" viewBox="0 0 460 155" role="img" aria-label="Crecimiento compuesto"></svg>
+            </div>
           </div>
-          <svg id="growthSvg" class="svg-box" viewBox="0 0 460 155" role="img" aria-label="Crecimiento compuesto"></svg>
-        </div>
+        </section>
+
+        <!-- PANEL 3: ECB Yield Curve & REIT vs 10Y Spread -->
+        <section class="panel panel-3" id="panelMacro">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">ECB</span>
+              <h2 class="panel-title">Curva Soberana BCE &amp; Bienes Raíces vs Bono 10Y</h2>
+            </div>
+            <span class="panel-meta mono" id="curveMeta">3M–30Y</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-card">
+              <div class="chart-head">
+                <span>CURVA DE TIPOS SOBERANOS ZONA EURO (3M – 30Y)</span>
+                <span class="mono" id="curve10yBadge" style="color: var(--cyan);">10Y: —</span>
+              </div>
+              <svg id="yieldCurveSvg" class="svg-box" viewBox="0 0 460 175" role="img" aria-label="Curva soberana BCE"></svg>
+            </div>
+
+            <div class="kpi-grid-2">
+              <div class="kpi-card">
+                <div class="kpi-title">Diferencial REIT Yield % − Bono 10Y %</div>
+                <div class="kpi-val mono" id="reitSpreadVal">—</div>
+                <div class="kpi-desc" id="reitSpreadDesc">Comparando rentabilidad inmobiliaria frente al bono soberano a 10 años.</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Bono 10Y vs Tramo Corto 3M</div>
+                <div class="kpi-val mono" id="curveSlopeVal">—</div>
+                <div class="kpi-desc" id="curveSlopeDesc">Pendiente 10Y − 3M de la curva europea.</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Resumen Rápido Divisas EUR</span>
+                <span class="mono">FX MONITOR</span>
+              </div>
+              <div class="fx-strip" id="fxStrip">
+                <div class="empty-note" style="width: 100%;">Cargando cruces EUR...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 4: 6-Agent Swarm Console -->
+        <section class="panel panel-4" id="panelAgents">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">AI-6</span>
+              <h2 class="panel-title">Consola del Enjambre de Micro-Agentes</h2>
+            </div>
+            <span class="panel-meta mono" id="swarmMeta">5 Especialistas + Chief25EurAllocatorAgent</span>
+          </div>
+          <div class="panel-body">
+            <div class="swarm-toolbar">
+              <button type="button" class="btn-primary" id="runSwarmBtn">Ejecutar Briefing 6 Agentes</button>
+              <span class="panel-meta mono" id="swarmStatus">Listo para analizar con snapshot actual</span>
+            </div>
+
+            <div class="agents-grid" id="agentsGrid">
+              <div class="empty-note" style="grid-column: 1 / -1;">
+                Pulsa <strong>Ejecutar Briefing 6 Agentes</strong> o escribe <span class="mono">AGENTS</span> arriba para generar señales.
+              </div>
+            </div>
+
+            <div class="chief-box" id="chiefBox">
+              <div class="chief-header">
+                <span>CHIEF25EURALLOCATORAGENT // DECISIÓN FINAL</span>
+                <span id="chiefProviderBadge">esperando</span>
+              </div>
+              <div class="chief-action" id="chiefAction">
+                Ejecuta el briefing para obtener la asignación recomendada de esta semana.
+              </div>
+              <div class="chief-risk" id="chiefRisk">
+                Nota de riesgo: pendiente de análisis del enjambre.
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
-    <!-- PANEL 3: ECB Yield Curve & REIT vs 10Y Spread -->
-    <section class="panel panel-3" id="panelMacro">
-      <div class="panel-header">
-        <div class="panel-title-wrap">
-          <span class="panel-code">ECB</span>
-          <h2 class="panel-title">Curva Soberana BCE &amp; Bienes Raíces vs Bono 10Y</h2>
-        </div>
-        <span class="panel-meta mono" id="curveMeta">3M–30Y</span>
-      </div>
-      <div class="panel-body">
-        <div class="chart-card">
-          <div class="chart-head">
-            <span>CURVA DE TIPOS SOBERANOS ZONA EURO (3M – 30Y)</span>
-            <span class="mono" id="curve10yBadge" style="color: var(--cyan);">10Y: —</span>
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: QUANTUM & BACKTEST                                           -->
+    <!-- ===================================================================== -->
+    <section id="view-quantum" class="view-section">
+      <div class="terminal-grid">
+        <!-- Quantum & Monte Carlo Lab -->
+        <section class="panel span-7" id="panelQuantumLab">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code amber">Q-LAB</span>
+              <h2 class="panel-title">Laboratorio Quantum &amp; Monte Carlo Step-Up DCA</h2>
+            </div>
+            <span class="panel-meta mono" id="quantMeta">GBM + Quarter-Kelly + QUBO/Ising</span>
           </div>
-          <svg id="yieldCurveSvg" class="svg-box" viewBox="0 0 460 175" role="img" aria-label="Curva soberana BCE"></svg>
-        </div>
+          <div class="panel-body">
+            <div class="quant-controls">
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Aporte Inicial / Sem</span>
+                  <span class="mono" id="qWeeklyLabel">25 €</span>
+                </div>
+                <input type="number" id="qWeeklyInput" min="1" max="10000" step="5" value="25" />
+              </div>
 
-        <div class="spread-kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-title">Diferencial REIT Yield % − Bono 10Y %</div>
-            <div class="kpi-val mono" id="reitSpreadVal">—</div>
-            <div class="kpi-desc" id="reitSpreadDesc">Comparando rentabilidad inmobiliaria frente al bono soberano a 10 años.</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-title">Bono 10Y vs Tramo Corto 3M</div>
-            <div class="kpi-val mono" id="curveSlopeVal">—</div>
-            <div class="kpi-desc" id="curveSlopeDesc">Pendiente 10Y − 3M de la curva europea.</div>
-          </div>
-        </div>
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Step-Up Anual (%)</span>
+                  <span class="mono" id="qStepUpVal">15%</span>
+                </div>
+                <input type="range" id="qStepUpRange" min="0" max="30" step="1" value="15" />
+              </div>
 
-        <div>
-          <div class="ctrl-label" style="margin-bottom: 6px;">
-            <span>Resumen Rápido Divisas EUR</span>
-            <span class="mono">FX MONITOR</span>
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Horizonte (Años)</span>
+                  <span class="mono" id="qYearsVal">25 años</span>
+                </div>
+                <input type="range" id="qYearsRange" min="10" max="30" step="1" value="25" />
+              </div>
+
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Aversión Riesgo (q)</span>
+                  <span class="mono" id="qRiskVal">0.5</span>
+                </div>
+                <input type="range" id="qRiskRange" min="0.1" max="2.5" step="0.1" value="0.5" />
+              </div>
+            </div>
+
+            <div class="swarm-toolbar">
+              <button type="button" class="btn-primary" id="runQuantBtn">Simular Monte Carlo + Kelly + QUBO</button>
+              <span class="panel-meta mono" id="quantStatus">Listo para simular</span>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <span>TRAYECTORIA PATRIMONIAL MONTE CARLO: P10 / P50 / P90 VS DCA PLANO</span>
+                <span class="mono" id="mcSummaryLabel" style="color: var(--cyan);">—</span>
+              </div>
+              <svg id="monteCarloSvg" class="svg-box" viewBox="0 0 680 220" role="img" aria-label="Monte Carlo P10 P50 P90 vs DCA Plano"></svg>
+            </div>
+
+            <div class="kpi-grid-3" id="mcProbCards">
+              <div class="kpi-card">
+                <div class="kpi-title">Probabilidad ≥ 100.000 €</div>
+                <div class="kpi-val pos" id="prob100kVal">—</div>
+                <div class="kpi-desc" id="prob100kSub">Objetivo primer hito</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Probabilidad ≥ 250.000 €</div>
+                <div class="kpi-val cyan-txt" id="prob250kVal">—</div>
+                <div class="kpi-desc" id="prob250kSub">Independencia parcial</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Probabilidad ≥ 1.000.000 €</div>
+                <div class="kpi-val amber-txt" id="prob1mVal">—</div>
+                <div class="kpi-desc" id="prob1mSub">Ruta realista Step-Up</div>
+              </div>
+            </div>
+
+            <div class="reality-note" id="mcRealityNote">
+              Ejecuta el simulador para ver la comparativa matemática entre DCA plano y Step-Up DCA sin apalancamiento.
+            </div>
+
+            <div class="kpi-grid-2">
+              <!-- Quarter-Kelly Barbell -->
+              <div class="kpi-card">
+                <div class="ctrl-label" style="margin-bottom: 6px;">
+                  <span>Quarter-Kelly Barbell (80/20)</span>
+                  <span class="mono cyan-txt" id="kellyPctBadge">—</span>
+                </div>
+                <div class="barbell-track" style="margin-bottom: 8px;">
+                  <div class="barbell-core" id="kellyCoreBar" style="width: 80%;"></div>
+                  <div class="barbell-sat" id="kellySatBar" style="width: 20%;"></div>
+                </div>
+                <div class="kpi-grid-2" style="gap: 8px; margin-bottom: 6px;">
+                  <div>
+                    <div class="insp-label">Núcleo Core (≥80%)</div>
+                    <div class="insp-value cyan-txt" id="kellyCoreEur">—</div>
+                  </div>
+                  <div>
+                    <div class="insp-label">Satélite Asimétrico</div>
+                    <div class="insp-value amber-txt" id="kellySatEur">—</div>
+                  </div>
+                </div>
+                <div class="kpi-desc" id="kellyExplanation">—</div>
+              </div>
+
+              <!-- QUBO / Ising Solver -->
+              <div class="kpi-card">
+                <div class="ctrl-label" style="margin-bottom: 6px;">
+                  <span>Solver Cuántico QUBO / Ising</span>
+                  <span class="mono pos" id="quboEnergyBadge">E₀ = —</span>
+                </div>
+                <div class="qubo-tags" id="quboSelectedTags" style="margin-bottom: 8px;">
+                  <span class="qubo-chip">Esperando solver...</span>
+                </div>
+                <div class="insp-sub mono" id="quboMetricsLine">—</div>
+                <div class="kpi-desc" id="quboExplanation" style="margin-top: 6px;">—</div>
+              </div>
+            </div>
           </div>
-          <div class="fx-strip" id="fxStrip">
-            <div class="empty-note" style="width: 100%;">Cargando cruces EUR...</div>
+        </section>
+
+        <!-- Backtester Smart DCA -->
+        <section class="panel span-5" id="panelBacktest">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">BKTEST</span>
+              <h2 class="panel-title">Backtester Smart DCA (Z-Score)</h2>
+            </div>
+            <span class="panel-meta mono" id="backtestMeta">DCA Estándar vs Quant Z-Score</span>
           </div>
-        </div>
+          <div class="panel-body">
+            <div class="controls-grid">
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Activo a Evaluar</span>
+                  <span class="mono">HISTÓRICO</span>
+                </div>
+                <select id="btSymbolSelect">
+                  <option value="BTC/EUR" selected>BTC/EUR (Cripto Volátil)</option>
+                  <option value="VWCE.DE">VWCE.DE (Global Equities)</option>
+                  <option value="MRL.MC">MRL.MC (SOCIMI / REIT)</option>
+                </select>
+              </div>
+
+              <div class="ctrl-box">
+                <div class="ctrl-label">
+                  <span>Ventana Temporal</span>
+                  <span class="mono">SEMANAS</span>
+                </div>
+                <select id="btWeeksSelect">
+                  <option value="104">104 semanas (2 años)</option>
+                  <option value="156" selected>156 semanas (3 años)</option>
+                  <option value="208">208 semanas (4 años)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="swarm-toolbar">
+              <button type="button" class="btn-primary" id="runBacktestBtn">Ejecutar Backtest Smart DCA</button>
+              <span class="panel-meta mono" id="backtestStatus">Listo</span>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <span>CURVA DE VALOR: DCA ESTÁNDAR VS QUANT Z-SCORE DCA</span>
+                <span class="mono" id="btChartLegend" style="color: var(--green);">—</span>
+              </div>
+              <svg id="backtestSvg" class="svg-box" viewBox="0 0 460 190" role="img" aria-label="Curva backtest DCA"></svg>
+            </div>
+
+            <div class="kpi-grid-3">
+              <div class="kpi-card">
+                <div class="kpi-title">Outperformance Quant</div>
+                <div class="kpi-val pos" id="btOutperfVal">—</div>
+                <div class="kpi-desc">Ventaja vs DCA fijo</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Reducción Drawdown</div>
+                <div class="kpi-val cyan-txt" id="btDrawdownVal">—</div>
+                <div class="kpi-desc">Protección en caídas</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Ratio Sharpe</div>
+                <div class="kpi-val amber-txt" id="btSharpeVal">—</div>
+                <div class="kpi-desc">Retorno / volatilidad</div>
+              </div>
+            </div>
+
+            <div class="reality-note" id="btSummaryNote">
+              Compara compras semanales mecánicas frente a modular el tamaño según el Z-Score estadístico.
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel Coinbase & Webhooks TradingView -->
+        <section class="panel span-12" id="panelCoinbaseTv">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code green">EXEC</span>
+              <h2 class="panel-title">Ejecución Sin Fugas: Spreads Coinbase Advanced &amp; Alertas TradingView</h2>
+            </div>
+            <span class="panel-meta mono" id="cbTvMeta">Coinbase Simple vs Advanced + Webhooks SQLite</span>
+          </div>
+          <div class="panel-body">
+            <div class="terminal-grid">
+              <!-- Coinbase column -->
+              <div class="span-6" style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="swarm-toolbar">
+                  <div class="ctrl-label" style="margin: 0;">
+                    <span>SPREADS COINBASE EXCHANGE (EUR) · ORDEN</span>
+                  </div>
+                  <div class="ctrl-row">
+                    <input type="number" id="cbOrderEurInput" min="1" max="10000" step="5" value="25" style="width: 76px;" />
+                    <button type="button" class="btn-secondary" id="refreshCbBtn">Actualizar Spreads</button>
+                  </div>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Par</th>
+                        <th class="num">Precio EUR</th>
+                        <th class="num">Bid</th>
+                        <th class="num">Ask</th>
+                        <th class="num">Spread (bps)</th>
+                        <th>Fuente</th>
+                      </tr>
+                    </thead>
+                    <tbody id="coinbaseTableBody">
+                      <tr><td colspan="6" class="empty-note">Cargando spreads de Coinbase...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="kpi-grid-3" id="coinbaseSavingsKpis">
+                  <div class="kpi-card">
+                    <div class="kpi-title">Coinbase Simple</div>
+                    <div class="kpi-val neg" id="cbSimpleFee">—</div>
+                    <div class="kpi-desc" id="cbSimplePct">Coste por orden</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-title">Advanced Limit</div>
+                    <div class="kpi-val pos" id="cbAdvFee">—</div>
+                    <div class="kpi-desc" id="cbAdvPct">0.40% maker post-only</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-title">Ahorro Anual (52 sem)</div>
+                    <div class="kpi-val amber-txt" id="cbSavingsVal">—</div>
+                    <div class="kpi-desc">Capital recuperado</div>
+                  </div>
+                </div>
+
+                <div class="reality-note" id="cbRecommendation">—</div>
+              </div>
+
+              <!-- TradingView signals & webhook inbox column -->
+              <div class="span-6" style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="swarm-toolbar">
+                  <span class="ctrl-label" style="margin: 0;">SEÑALES TÉCNICAS TRADINGVIEW &amp; BANDEJA WEBHOOKS SQLITE</span>
+                  <div class="ctrl-row">
+                    <button type="button" class="btn-primary" id="simulateWebhookBtn">Simular Alerta Webhook TradingView</button>
+                    <button type="button" class="btn-secondary" id="refreshTvBtn">Recargar</button>
+                  </div>
+                </div>
+
+                <div class="table-wrap" style="max-height: 190px;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Símbolo</th>
+                        <th class="num">RSI (14)</th>
+                        <th class="num">Z-Score</th>
+                        <th>Tendencia</th>
+                        <th>Señal</th>
+                        <th>Gráfico</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tvSignalsTableBody">
+                      <tr><td colspan="6" class="empty-note">Cargando señales técnicas...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div>
+                  <div class="ctrl-label" style="margin-bottom: 6px;">
+                    <span>Bandeja Reciente Webhooks SQLite (POST /api/webhooks/tradingview)</span>
+                    <span class="mono" id="tvAlertCount">0 alertas</span>
+                  </div>
+                  <div class="alert-feed" id="tvAlertFeed">
+                    <div class="empty-note">Sin alertas registradas todavía. Pulsa "Simular Alerta Webhook TradingView".</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
-    <!-- PANEL 4: 6-Agent Swarm Console -->
-    <section class="panel panel-4" id="panelAgents">
-      <div class="panel-header">
-        <div class="panel-title-wrap">
-          <span class="panel-code">AI-6</span>
-          <h2 class="panel-title">Consola del Enjambre de Micro-Agentes</h2>
-        </div>
-        <span class="panel-meta mono" id="swarmMeta">5 Especialistas + Chief25EurAllocatorAgent</span>
-      </div>
-      <div class="panel-body">
-        <div class="swarm-toolbar">
-          <button type="button" class="btn-swarm" id="runSwarmBtn">Ejecutar Briefing 6 Agentes</button>
-          <span class="panel-meta mono" id="swarmStatus">Listo para analizar con snapshot actual</span>
-        </div>
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: MI CARTERA & ACADEMIA                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-portfolio" class="view-section">
+      <div class="terminal-grid">
+        <!-- Personal SQLite Portfolio Ledger -->
+        <section class="panel span-7" id="panelPortfolio">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code green">SQLite</span>
+              <h2 class="panel-title">Libro Contable Personal SQLite</h2>
+            </div>
+            <div class="ctrl-row">
+              <span class="panel-meta mono" id="portfolioStatus">Sincronizado</span>
+              <a class="btn-secondary" href="/api/portfolio/export.csv" download="micro_terminal_portfolio.csv">Exportar CSV ⬇</a>
+            </div>
+          </div>
+          <div class="panel-body">
+            <!-- Top Portfolio KPIs -->
+            <div class="kpi-grid-4">
+              <div class="kpi-card">
+                <div class="kpi-title">Capital Invertido</div>
+                <div class="kpi-val" id="pfInvestedVal">0.00 €</div>
+                <div class="kpi-desc">Coste acumulado</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Valor Actual</div>
+                <div class="kpi-val cyan-txt" id="pfValueVal">0.00 €</div>
+                <div class="kpi-desc">Valoración de mercado</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">P&amp;L (€ / %)</div>
+                <div class="kpi-val" id="pfPnlVal">0.00 €</div>
+                <div class="kpi-desc mono" id="pfPnlPct">0.00%</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title">Comisiones Totales</div>
+                <div class="kpi-val amber-txt" id="pfFeesVal">0.00 €</div>
+                <div class="kpi-desc mono" id="pfFeeDrag">Fee drag: 0.00%</div>
+              </div>
+            </div>
 
-        <div class="agents-grid" id="agentsGrid">
-          <div class="empty-note" style="grid-column: 1 / -1;">
-            Pulsa <strong>Ejecutar Briefing 6 Agentes</strong> o escribe <span class="mono">AGENTS</span> arriba para generar señales.
-          </div>
-        </div>
+            <!-- Register 25 EUR Weekly Purchase Form -->
+            <form id="tradeForm" class="ctrl-box" style="gap: 10px;">
+              <div class="ctrl-label">
+                <span>Registrar compra semanal de 25 €</span>
+                <div class="symbol-chips" id="tradeQuickSymbols">
+                  <button type="button" class="sym-chip active" data-sym="VWCE.DE" data-cls="equities">VWCE.DE</button>
+                  <button type="button" class="sym-chip" data-sym="BTC/EUR" data-cls="crypto">BTC/EUR</button>
+                  <button type="button" class="sym-chip" data-sym="MRL.MC" data-cls="real_estate">MRL.MC</button>
+                  <button type="button" class="sym-chip" data-sym="XEON.DE" data-cls="bonds">XEON.DE</button>
+                  <button type="button" class="sym-chip" data-sym="O" data-cls="real_estate">O</button>
+                  <button type="button" class="sym-chip" data-sym="EUR/USD" data-cls="forex">EUR/USD</button>
+                </div>
+              </div>
 
-        <div class="chief-box" id="chiefBox">
-          <div class="chief-header">
-            <span>CHIEF25EURALLOCATORAGENT // DECISIÓN FINAL</span>
-            <span id="chiefProviderBadge">esperando</span>
+              <div class="trade-form-grid">
+                <div class="field-stack">
+                  <label for="trSymbol">Símbolo</label>
+                  <input type="text" id="trSymbol" value="VWCE.DE" required />
+                </div>
+                <div class="field-stack">
+                  <label for="trClass">Clase de Activo</label>
+                  <select id="trClass">
+                    <option value="equities" selected>Acciones / ETF (equities)</option>
+                    <option value="crypto">Cripto (crypto)</option>
+                    <option value="real_estate">Bienes Raíces (real_estate)</option>
+                    <option value="bonds">Bonos / Monetario (bonds)</option>
+                    <option value="forex">Divisas (forex)</option>
+                  </select>
+                </div>
+                <div class="field-stack">
+                  <label for="trAmount">Importe (€)</label>
+                  <input type="number" id="trAmount" min="0.5" max="100000" step="0.01" value="25" required />
+                </div>
+                <div class="field-stack">
+                  <label for="trPrice">Precio (€)</label>
+                  <input type="number" id="trPrice" min="0.0001" step="0.0001" value="134.35" required />
+                </div>
+                <div class="field-stack">
+                  <label for="trFee">Comisión (€)</label>
+                  <input type="number" id="trFee" min="0" step="0.01" value="0" required />
+                </div>
+                <div class="field-stack">
+                  <label for="trBroker">Bróker</label>
+                  <input type="text" id="trBroker" value="Trade Republic" placeholder="Coinbase Adv..." />
+                </div>
+              </div>
+
+              <div class="swarm-toolbar">
+                <span class="panel-meta mono" id="tradeFeedback">Listo para registrar en SQLite</span>
+                <button type="submit" class="btn-primary" id="submitTradeBtn">Guardar Operación 25 €</button>
+              </div>
+            </form>
+
+            <!-- Positions Table -->
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Posiciones Consolidadas (HoldingPosition)</span>
+                <span class="mono" id="pfPosCount">0 posiciones</span>
+              </div>
+              <div class="table-wrap" style="max-height: 220px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Símbolo</th>
+                      <th>Clase</th>
+                      <th class="num">Unidades</th>
+                      <th class="num">Precio Medio</th>
+                      <th class="num">Invertido</th>
+                      <th class="num">Valor Actual</th>
+                      <th class="num">P&amp;L €</th>
+                      <th class="num">Peso %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfPositionsBody">
+                    <tr><td colspan="8" class="empty-note">Cargando posiciones...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Recent Trades Table -->
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Historial Reciente (recent_trades)</span>
+                <span class="mono" id="pfTradesCount">0 operaciones</span>
+              </div>
+              <div class="table-wrap" style="max-height: 220px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Símbolo</th>
+                      <th>Bróker</th>
+                      <th class="num">Importe</th>
+                      <th class="num">Precio</th>
+                      <th class="num">Comisión</th>
+                      <th class="num">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfTradesBody">
+                    <tr><td colspan="7" class="empty-note">Sin operaciones registradas.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <div class="chief-action" id="chiefAction">
-            Ejecuta el briefing para obtener la asignación recomendada de esta semana.
+        </section>
+
+        <!-- Practical Academy & Real Estate Glossary -->
+        <section class="panel span-5" id="panelAcademy">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code amber">EDU</span>
+              <h2 class="panel-title">Academia Práctica &amp; Bienes Raíces</h2>
+            </div>
+            <span class="panel-meta mono" id="academyMeta">4 lecciones + Glosario REIT</span>
           </div>
-          <div class="chief-risk" id="chiefRisk">
-            Nota de riesgo: pendiente de análisis del enjambre.
+          <div class="panel-body">
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Lecciones Clave Sin Humo (25 €/semana)</span>
+                <span class="mono">CLIC PARA LEER</span>
+              </div>
+              <div class="lessons-grid" id="lessonsGrid">
+                <div class="empty-note" style="grid-column: 1 / -1;">Cargando lecciones de Academia...</div>
+              </div>
+            </div>
+
+            <div class="lesson-detail-box" id="lessonDetailBox">
+              <div class="insp-label">Selecciona una lección arriba</div>
+            </div>
+
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Glosario Interactivo de Bienes Raíces Cotizados</span>
+                <span class="mono">REIT · FFO · NAV · SPREAD · LTV</span>
+              </div>
+              <div class="glossary-tabs" id="glossaryTabs"></div>
+              <div class="glossary-detail" id="glossaryDetail" style="margin-top: 8px;">
+                <div class="empty-note">Cargando glosario inmobiliario...</div>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
     </section>
   </main>
@@ -1253,6 +2263,7 @@
       "use strict";
 
       const state = {
+        activeView: "terminal",
         live: false,
         activeFilter: "ALL",
         selectedSymbol: null,
@@ -1261,13 +2272,31 @@
         mode: "rotation",
         fixedFeeEur: 0,
         pctFee: 0.002,
+        usePortfolioHoldings: false,
         markets: null,
         normalizedAssets: [],
         plan: null,
         briefing: null,
+        tvSignals: { summaries: [], recent_alerts: [] },
+        coinbaseReport: null,
+        quantLab: null,
+        backtest: null,
+        portfolio: null,
+        academy: { lessons: [], real_estate_glossary: [] },
+        selectedLessonSlug: "bienes-raices-25eur",
+        selectedGlossaryIdx: 0,
       };
 
       const $ = (id) => document.getElementById(id);
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
 
       function fmtNum(val, decimals = 2) {
         const n = Number(val);
@@ -1284,11 +2313,19 @@
         return `${fmtNum(n, decimals)} €`;
       }
 
+      function fmtCompactEur(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "—";
+        if (Math.abs(n) >= 1_000_000) return `${fmtNum(n / 1_000_000, 2)}M €`;
+        if (Math.abs(n) >= 1_000) return `${fmtNum(n / 1_000, 1)}k €`;
+        return `${Math.round(n)} €`;
+      }
+
       function normalizeAssetClass(raw) {
         const s = String(raw || "").toLowerCase().trim();
         if (s.includes("cript") || s.includes("crypt")) return "crypto";
         if (s.includes("stock") || s.includes("equit") || s.includes("acc") || s.includes("etf")) return "stocks";
-        if (s.includes("fx") || s.includes("divis") || s.includes("currenc")) return "fx";
+        if (s.includes("fx") || s.includes("divis") || s.includes("currenc") || s.includes("forex")) return "fx";
         if (s.includes("bond") || s.includes("bono") || s.includes("fixed") || s.includes("sovereign")) return "bonds";
         if (s.includes("reit") || s.includes("inmob") || s.includes("real")) return "reit";
         return s || "stocks";
@@ -1301,8 +2338,69 @@
           fx: "DIVISAS",
           bonds: "BONOS",
           reit: "INMOB.",
+          equities: "ACCIONES",
+          real_estate: "INMOB.",
+          forex: "DIVISAS",
+          forex_cash: "LIQ. FX",
         };
-        return map[cls] || cls.toUpperCase();
+        return map[cls] || String(cls || "").toUpperCase();
+      }
+
+      function setFeedback(text) {
+        $("cmdFeedback").textContent = text;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* View Switching & Command Routing                                   */
+      /* ------------------------------------------------------------------ */
+      function setView(viewName) {
+        const valid = ["terminal", "quantum", "portfolio"];
+        const target = valid.includes(viewName) ? viewName : "terminal";
+        state.activeView = target;
+
+        document.querySelectorAll("#viewTabs .view-tab").forEach((tab) => {
+          tab.classList.toggle("active", tab.getAttribute("data-view") === target);
+        });
+        document.querySelectorAll(".view-section").forEach((sec) => {
+          sec.classList.toggle("active", sec.id === `view-${target}`);
+        });
+      }
+
+      function highlightPanel(panelId) {
+        const el = $(panelId);
+        if (!el) return;
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("highlight"));
+        el.classList.add("highlight");
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        setTimeout(() => el.classList.remove("highlight"), 1900);
+      }
+
+      function setQuickButtonActive(cmd) {
+        document.querySelectorAll("#quickButtons .qbtn[data-cmd]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-cmd") === cmd);
+        });
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Health & Markets (Vista 1)                                         */
+      /* ------------------------------------------------------------------ */
+      async function loadHealth() {
+        try {
+          const res = await fetch("/api/health");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          $("healthDot").classList.remove("offline");
+          $("healthText").textContent = `${data.provider_mode} · v${data.version}`;
+          if (Number.isFinite(Number(data.default_weekly_eur))) {
+            state.weeklyEur = Number(data.default_weekly_eur);
+            $("weeklySlider").value = Math.min(200, state.weeklyEur);
+            $("weeklyInput").value = state.weeklyEur;
+            $("weeklySliderVal").textContent = fmtEur(state.weeklyEur);
+          }
+        } catch (err) {
+          $("healthDot").classList.add("offline");
+          $("healthText").textContent = "API desconectada";
+        }
       }
 
       function extractAssets(snapshot) {
@@ -1362,38 +2460,6 @@
         return points.filter((p) => p.tenor && Number.isFinite(p.yieldPct));
       }
 
-      function setFeedback(text) {
-        $("cmdFeedback").textContent = text;
-      }
-
-      function highlightPanel(panelId) {
-        const el = $(panelId);
-        if (!el) return;
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("highlight"));
-        el.classList.add("highlight");
-        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        setTimeout(() => el.classList.remove("highlight"), 1800);
-      }
-
-      async function loadHealth() {
-        try {
-          const res = await fetch("/api/health");
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          $("healthDot").classList.remove("offline");
-          $("healthText").textContent = `${data.provider_mode} · v${data.version}`;
-          if (Number.isFinite(Number(data.default_weekly_eur))) {
-            state.weeklyEur = Number(data.default_weekly_eur);
-            $("weeklySlider").value = Math.min(200, state.weeklyEur);
-            $("weeklyInput").value = state.weeklyEur;
-            $("weeklySliderVal").textContent = fmtEur(state.weeklyEur);
-          }
-        } catch (err) {
-          $("healthDot").classList.add("offline");
-          $("healthText").textContent = "API desconectada";
-        }
-      }
-
       async function loadMarkets() {
         $("marketsMeta").textContent = state.live ? "Consultando APIs en vivo..." : "Leyendo caché local...";
         try {
@@ -1413,9 +2479,10 @@
           renderMarketsTable();
           renderInspector();
           renderMacroPanel();
+          syncTradePriceSuggestion();
         } catch (err) {
           $("marketsMeta").textContent = "Error al cargar mercado";
-          $("marketsTableBody").innerHTML = `<tr><td colspan="8" class="empty-note">Error cargando /api/markets: ${err.message}</td></tr>`;
+          $("marketsTableBody").innerHTML = `<tr><td colspan="8" class="empty-note">Error cargando /api/markets: ${escapeHtml(err.message)}</td></tr>`;
         }
       }
 
@@ -1430,7 +2497,7 @@
         $("assetCountLabel").textContent = `${filtered.length} instrumentos`;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No hay activos para el filtro ${filter.toUpperCase()}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No hay activos para el filtro ${escapeHtml(filter.toUpperCase())}</td></tr>`;
           return;
         }
 
@@ -1465,6 +2532,29 @@
         });
       }
 
+      function findTvSummaryForSymbol(symbol) {
+        const summaries = (state.tvSignals && state.tvSignals.summaries) || [];
+        if (!symbol || summaries.length === 0) return null;
+        const norm = String(symbol).trim().toUpperCase();
+        const alt = norm.replace("-", "/");
+        return (
+          summaries.find((s) => String(s.symbol).toUpperCase() === norm) ||
+          summaries.find((s) => String(s.symbol).toUpperCase() === alt) ||
+          null
+        );
+      }
+
+      function fallbackTradingViewUrl(symbol) {
+        const clean = String(symbol || "").trim().toUpperCase();
+        if (!clean) return "https://www.tradingview.com/chart/";
+        let tvSym = clean;
+        if (clean.endsWith(".DE")) tvSym = `XETR:${clean.slice(0, -3)}`;
+        else if (clean.endsWith(".MC")) tvSym = `BME:${clean.slice(0, -3)}`;
+        else if (clean.endsWith("-EUR") || clean.endsWith("/EUR")) tvSym = `COINBASE:${clean.slice(0, -4)}EUR`;
+        else if (clean.includes("/")) tvSym = `FX:${clean.replace("/", "")}`;
+        return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
+      }
+
       function renderInspector() {
         const budget = state.weeklyEur;
         $("inspBudget").textContent = fmtNum(budget, 2);
@@ -1486,9 +2576,36 @@
         $("inspViability").textContent = viable ? "APTO 25 €" : "BAJO MÍNIMO";
         $("inspViability").className = `insp-value ${viable ? "pos" : "neg"}`;
         $("inspMinOrder").textContent = `Mínimo requerido: ${fmtEur(asset.minOrderEur)}`;
+
+        const tv = findTvSummaryForSymbol(asset.symbol);
+        const tvLinkEl = $("inspTvLink");
+        if (tv) {
+          const sigCls = tv.signal === "COMPRA_DCA" ? "buy" : tv.signal === "SOBRECOMPRA" ? "over" : "neutral";
+          const zSign = Number(tv.bollinger_zscore) >= 0 ? "+" : "";
+          $("inspTvBadges").innerHTML = `
+            <span class="tv-pill ${sigCls}">TV: ${escapeHtml(tv.signal)}</span>
+            <span class="tv-pill">RSI(14): ${fmtNum(tv.rsi_14, 1)}</span>
+            <span class="tv-pill">Z-Score: ${zSign}${fmtNum(tv.bollinger_zscore, 2)}</span>
+            <span class="tv-pill">${escapeHtml(tv.ema_trend)}</span>
+          `;
+          tvLinkEl.href = tv.tradingview_url || fallbackTradingViewUrl(asset.symbol);
+          tvLinkEl.textContent = `Gráfico TradingView (${asset.symbol}) ↗`;
+        } else {
+          $("inspTvBadges").innerHTML = `
+            <span class="tv-pill">TradingView: enlace directo disponible</span>
+          `;
+          tvLinkEl.href = fallbackTradingViewUrl(asset.symbol);
+          tvLinkEl.textContent = `Gráfico TradingView (${asset.symbol}) ↗`;
+        }
       }
 
+      /* ------------------------------------------------------------------ */
+      /* DCA Planner (Vista 1)                                              */
+      /* ------------------------------------------------------------------ */
       async function loadDcaPlan() {
+        $("dcaPortfolioNote").textContent = state.usePortfolioHoldings
+          ? "Consultando tenencias SQLite..."
+          : "Simulación base (sin tenencias)";
         try {
           const res = await fetch("/api/dca/plan", {
             method: "POST",
@@ -1499,12 +2616,16 @@
               mode: state.mode,
               fixed_fee_eur: state.fixedFeeEur,
               pct_fee: state.pctFee,
+              use_portfolio_holdings: state.usePortfolioHoldings,
             }),
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const plan = await res.json();
           state.plan = plan;
           renderDcaPanel(plan);
+          $("dcaPortfolioNote").textContent = state.usePortfolioHoldings
+            ? "Ajustado a tu cartera real SQLite"
+            : "Simulación base";
         } catch (err) {
           $("feeShieldMsg").textContent = `Error calculando plan DCA: ${err.message}`;
         }
@@ -1529,7 +2650,7 @@
             plan.fee_shield_message ||
             plan.shield_message ||
             plan.warning ||
-            `Comisión efectiva del ${fmtNum(feePct, 2)}% supera el umbral seguro para ${fmtEur(state.weeklyEur)}/sem. Usa bróker sin tarifa fija o acumula quincenalmente.`;
+            `Comisión efectiva del ${fmtNum(feePct, 2)}% supera el umbral seguro para ${fmtEur(state.weeklyEur)}/sem.`;
         } else {
           shieldBox.className = "shield-alert ok";
           $("feeShieldTag").textContent = "ESCUDO OK";
@@ -1539,7 +2660,6 @@
             `Impacto por comisiones controlado (${fmtNum(feePct, 2)}% sobre ${fmtEur(state.weeklyEur)}/sem).`;
         }
 
-        // Render 4-week calendar
         const rawWeeks =
           plan.four_week_schedule ||
           plan.weeks ||
@@ -1567,21 +2687,11 @@
               w.asset ||
               w.target_asset ||
               (firstAlloc ? firstAlloc.ticker || firstAlloc.symbol || firstAlloc.asset : null) ||
-              (allocs ? `${allocs.length} activos` : "CORE");
-            const cls =
-              w.asset_class ||
-              (firstAlloc ? firstAlloc.asset_class : null) ||
-              "mix";
-            const amt = Number(
-              w.amount_eur ?? w.gross_eur ?? w.invested_eur ?? state.weeklyEur
-            );
-            const net = Number(
-              w.net_eur ?? Math.max(0, amt - (w.fee_eur ?? state.fixedFeeEur))
-            );
-            const note =
-              w.rationale ||
-              w.note ||
-              (allocs ? allocs.map((x) => `${x.ticker || x.symbol || x.asset} ${fmtNum(x.weight_pct ?? x.pct ?? 0, 0)}%`).join(" · ") : classLabel(normalizeAssetClass(cls)));
+              "CORE";
+            const cls = w.asset_class || (firstAlloc ? firstAlloc.asset_class : null) || "mix";
+            const amt = Number(w.amount_eur ?? w.gross_eur ?? w.invested_eur ?? state.weeklyEur);
+            const net = Number(w.net_eur ?? Math.max(0, amt - (w.fee_eur ?? state.fixedFeeEur)));
+            const note = w.rationale || w.note || classLabel(normalizeAssetClass(cls));
             return {
               week: w.week || idx + 1,
               symbol: sym,
@@ -1592,7 +2702,7 @@
             };
           });
         } else {
-          const fallbackPicks = ["VWCE", "BTC", "EUNA", "IPRP"];
+          const fallbackPicks = ["VWCE.DE", "BTC/EUR", "XEON.DE", "IWDP.L"];
           weeks = [1, 2, 3, 4].map((n) => ({
             week: n,
             symbol: state.mode === "split" ? "MULTI-4" : fallbackPicks[n - 1],
@@ -1608,7 +2718,7 @@
             (w) => `
             <div class="week-card">
               <div class="week-num">
-                <span>SEMANA ${w.week}</span>
+                <span>SEMANA ${escapeHtml(w.week)}</span>
                 <span>${escapeHtml(String(w.assetClass).toUpperCase().slice(0, 6))}</span>
               </div>
               <div class="week-asset">${escapeHtml(String(w.symbol))}</div>
@@ -1636,20 +2746,6 @@
             const projected = Number(p.projected_eur ?? p.value_eur ?? p.total_eur ?? contributed);
             return { years: yrs, contributed, projected };
           });
-        }
-
-        if (rawProj && typeof rawProj === "object" && !Array.isArray(rawProj)) {
-          const parsed = Object.entries(rawProj)
-            .map(([k, v]) => {
-              const yrs = parseInt(String(k).replace(/\D/g, ""), 10);
-              if (!yrs) return null;
-              const val = typeof v === "object" ? Number(v.projected_eur ?? v.value_eur ?? v.total_eur ?? 0) : Number(v);
-              const contrib = typeof v === "object" ? Number(v.contributed_eur ?? state.weeklyEur * 52 * yrs) : state.weeklyEur * 52 * yrs;
-              return { years: yrs, contributed: contrib, projected: val };
-            })
-            .filter(Boolean)
-            .sort((a, b) => a.years - b.years);
-          if (parsed.length >= 2) return parsed;
         }
 
         const rWeek = Math.pow(1 + annualRate, 1 / 52) - 1;
@@ -1718,6 +2814,9 @@
         `;
       }
 
+      /* ------------------------------------------------------------------ */
+      /* Macro Panel (Vista 1)                                              */
+      /* ------------------------------------------------------------------ */
       function renderMacroPanel() {
         const curve = extractYieldCurve(state.markets);
         const svg = $("yieldCurveSvg");
@@ -1787,7 +2886,6 @@
           svg.innerHTML = `<text x="230" y="90" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">Sin datos de curva soberana</text>`;
         }
 
-        // REIT Yield % - Bond 10Y % spread
         const reits = state.normalizedAssets.filter((a) => a.assetClass === "reit");
         const avgReitYield =
           reits.length > 0
@@ -1801,7 +2899,6 @@
           spread >= 0.8 ? "Prima inmobiliaria atractiva." : "Prima estrecha frente a renta fija."
         }`;
 
-        // Slope 10Y - 3M
         const y3m = p3m ? p3m.yieldPct : y10;
         const slope = y10 - y3m;
         const slopeSign = slope >= 0 ? "+" : "";
@@ -1812,7 +2909,6 @@
             ? `Curva normal (${p3m ? p3m.tenor : "3M"}: ${fmtNum(y3m, 2)}% -> 10Y: ${fmtNum(y10, 2)}%).`
             : `Curva invertida (${p3m ? p3m.tenor : "3M"}: ${fmtNum(y3m, 2)}% > 10Y: ${fmtNum(y10, 2)}%).`;
 
-        // FX strip
         const fxAssets = state.normalizedAssets.filter((a) => a.assetClass === "fx");
         if (fxAssets.length === 0) {
           $("fxStrip").innerHTML = `<div class="empty-note" style="width: 100%;">Sin pares FX en snapshot.</div>`;
@@ -1833,6 +2929,9 @@
         }
       }
 
+      /* ------------------------------------------------------------------ */
+      /* 6-Agent Swarm Console (Vista 1)                                    */
+      /* ------------------------------------------------------------------ */
       async function runSwarm() {
         const btn = $("runSwarmBtn");
         btn.disabled = true;
@@ -1850,6 +2949,7 @@
               fixed_fee_eur: state.fixedFeeEur,
               pct_fee: state.pctFee,
               live: state.live,
+              use_portfolio_holdings: state.usePortfolioHoldings,
             }),
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1878,12 +2978,11 @@
                 : rawStance.includes("CAUT") || rawStance.includes("SELL") || rawStance.includes("AVOID")
                 ? "stance-cautela"
                 : "stance-neutral";
-              const rawScore = Number(sig.score ?? sig.confidence ?? 50);
-              const pctScore = rawScore < 0 ? (rawScore + 100) / 2 : (rawScore <= 1 ? rawScore * 100 : (rawScore <= 10 ? rawScore * 10 : (rawScore + 100) / 2));
-              const clampedScore = Math.max(5, Math.min(100, pctScore));
-              const agentName = sig.agent_id || sig.agent_name || sig.agent || sig.role || sig.asset_class || "Especialista";
-              const headline = sig.headline || sig.summary || sig.rationale || sig.thesis || "";
-              const topPick = sig.top_pick || sig.pick || sig.recommended_symbol || "—";
+              const rawScore = Number(sig.score ?? sig.confidence ?? 0);
+              const pctScore = Math.max(5, Math.min(100, (rawScore + 100) / 2));
+              const agentName = sig.agent_id || sig.agent_name || sig.agent || sig.asset_class || "Especialista";
+              const headline = sig.headline || sig.summary || sig.rationale || "";
+              const topPick = sig.top_pick || sig.pick || "—";
 
               return `
                 <article class="agent-card">
@@ -1892,13 +2991,13 @@
                     <span class="stance-badge ${stanceClass}">${escapeHtml(rawStance)}</span>
                   </div>
                   <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);" class="mono">
-                    <span>SCORE</span>
-                    <span>${fmtNum(rawScore, rawScore % 1 === 0 ? 0 : 1)}</span>
+                    <span>SCORE (-100..100)</span>
+                    <span>${rawScore > 0 ? "+" : ""}${fmtNum(rawScore, 0)}</span>
                   </div>
                   <div class="score-bar-bg">
-                    <div class="score-bar-fill" style="width: ${clampedScore}%;"></div>
+                    <div class="score-bar-fill" style="width: ${pctScore}%;"></div>
                   </div>
-                  <div class="agent-headline">${escapeHtml(String(headline))}</div>
+                  <div class="agent-headline" title="${escapeHtml(String(sig.rationale || ""))}">${escapeHtml(String(headline))}</div>
                   <div class="agent-pick">TOP PICK: ${escapeHtml(String(topPick))}</div>
                 </article>
               `;
@@ -1915,6 +3014,749 @@
           `Nota de riesgo: ${data.risk_note || "Mantener disciplina semanal y vigilar comisiones."}`;
       }
 
+      /* ------------------------------------------------------------------ */
+      /* Quantum & Monte Carlo Lab (Vista 2)                                */
+      /* ------------------------------------------------------------------ */
+      async function loadQuantumLab() {
+        const weekly = Math.max(1, Number($("qWeeklyInput").value) || 25);
+        const stepUp = Math.max(0, Math.min(50, Number($("qStepUpRange").value) || 0));
+        const years = Math.max(1, Math.min(50, Number($("qYearsRange").value) || 25));
+        const riskAversion = Math.max(0, Math.min(10, Number($("qRiskRange").value) || 0.5));
+
+        $("quantStatus").textContent = "Calculando Monte Carlo, Kelly y QUBO...";
+        const btn = $("runQuantBtn");
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/api/quant/lab", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              weekly_eur: weekly,
+              years,
+              annual_step_up_pct: stepUp,
+              expected_return_pct: 9.0,
+              annual_vol_pct: 16.0,
+              paths: 400,
+              win_prob: 0.56,
+              win_loss_ratio: 1.6,
+              kelly_fraction: 0.25,
+              risk_aversion: riskAversion,
+              k_assets: 3,
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.quantLab = data;
+          renderQuantumLab(data);
+          $("quantStatus").textContent = `Simulado (${years}A · +${stepUp}%/año · q=${fmtNum(riskAversion, 1)})`;
+        } catch (err) {
+          $("quantStatus").textContent = `Error Quantum Lab: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function renderQuantumLab(data) {
+        if (!data) return;
+        const mc = data.monte_carlo || {};
+        const kelly = data.kelly_barbell || {};
+        const qubo = data.qubo_portfolio || {};
+
+        // Monte Carlo Summary & Probabilities
+        $("mcSummaryLabel").textContent = `P50 Step-Up: ${fmtCompactEur(mc.p50_eur)} vs Plano: ${fmtCompactEur(mc.flat_dca_p50_eur)}`;
+        $("prob100kVal").textContent = `${fmtNum(mc.prob_100k_pct, 1)}%`;
+        $("prob250kVal").textContent = `${fmtNum(mc.prob_250k_pct, 1)}%`;
+        $("prob1mVal").textContent = `${fmtNum(mc.prob_1m_pct, 1)}%`;
+        $("prob100kSub").textContent = `Aportado: ${fmtCompactEur(mc.total_contributed_eur)}`;
+        $("prob250kSub").textContent = `P10 conservador: ${fmtCompactEur(mc.p10_eur)}`;
+        $("prob1mSub").textContent = `P90 optimista: ${fmtCompactEur(mc.p90_eur)}`;
+        $("mcRealityNote").textContent = mc.reality_note || "Simulación completada.";
+
+        renderMonteCarloSvg(mc);
+
+        // Quarter-Kelly Barbell
+        const core = Number(kelly.core_eur ?? 0);
+        const sat = Number(kelly.satellite_eur ?? 0);
+        const total = Math.max(0.01, core + sat);
+        const corePct = (core / total) * 100;
+        const satPct = 100 - corePct;
+        $("kellyCoreBar").style.width = `${corePct.toFixed(1)}%`;
+        $("kellySatBar").style.width = `${satPct.toFixed(1)}%`;
+        $("kellyPctBadge").textContent = `Kelly 0.25x: ${fmtNum(kelly.safe_fractional_kelly_pct, 2)}% (Full ${fmtNum(kelly.full_kelly_pct, 1)}%)`;
+        $("kellyCoreEur").textContent = `${fmtEur(core)} (${fmtNum(corePct, 0)}%)`;
+        $("kellySatEur").textContent = `${fmtEur(sat)} (${fmtNum(satPct, 0)}%)`;
+        $("kellyExplanation").textContent = kelly.explanation || "—";
+
+        // QUBO / Ising Solver
+        const selectedClasses = Array.isArray(qubo.selected_classes) ? qubo.selected_classes : [];
+        const allocMap = qubo.allocation_per_selected_eur || {};
+        $("quboEnergyBadge").textContent = `E₀ = ${fmtNum(qubo.ground_state_energy, 4)} ${qubo.matched_exact_optimum ? "· ÓPTIMO EXACTO ✓" : ""}`;
+        if (selectedClasses.length === 0) {
+          $("quboSelectedTags").innerHTML = `<span class="qubo-chip">Sin selección</span>`;
+        } else {
+          $("quboSelectedTags").innerHTML = selectedClasses
+            .map((cls) => {
+              const eur = allocMap[cls];
+              const suffix = Number.isFinite(Number(eur)) ? ` · ${fmtEur(eur)}` : "";
+              return `<span class="qubo-chip">${escapeHtml(classLabel(cls))}${escapeHtml(suffix)}</span>`;
+            })
+            .join("");
+        }
+        $("quboMetricsLine").textContent = `Retorno est.: ${fmtNum(qubo.expected_return_pct, 2)}% · Vol: ${fmtNum(qubo.portfolio_vol_pct, 2)}% · Sharpe: ${fmtNum(qubo.sharpe_estimate, 2)}`;
+        $("quboExplanation").textContent = qubo.quantum_explanation || "—";
+      }
+
+      function renderMonteCarloSvg(mc) {
+        const svg = $("monteCarloSvg");
+        const milestones = Array.isArray(mc.milestones) ? mc.milestones : [];
+        if (milestones.length === 0) {
+          svg.innerHTML = `<text x="340" y="110" text-anchor="middle" fill="#64748b" font-size="12" font-family="monospace">Sin hitos de simulación</text>`;
+          return;
+        }
+
+        const pts = [{ year: 0, p10_eur: 0, p50_eur: 0, p90_eur: 0, flat_dca_p50_eur: 0 }, ...milestones];
+        const W = 680;
+        const H = 220;
+        const padL = 62;
+        const padR = 24;
+        const padT = 26;
+        const padB = 28;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const maxYear = Math.max(1, pts[pts.length - 1].year);
+        const maxVal = Math.max(
+          1000,
+          ...pts.map((p) => Math.max(Number(p.p90_eur || 0), Number(p.p50_eur || 0), Number(p.flat_dca_p50_eur || 0)))
+        ) * 1.08;
+
+        const xOf = (yr) => padL + (yr / maxYear) * innerW;
+        const yOf = (val) => padT + innerH - (Math.max(0, Number(val || 0)) / maxVal) * innerH;
+
+        let grid = "";
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (innerH * i) / 4;
+          const v = maxVal * (1 - i / 4);
+          grid += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${escapeHtml(fmtCompactEur(v))}</text>
+          `;
+        }
+
+        const p90Path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.year).toFixed(1)} ${yOf(p.p90_eur).toFixed(1)}`).join(" ");
+        const p50Path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.year).toFixed(1)} ${yOf(p.p50_eur).toFixed(1)}`).join(" ");
+        const p10Path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.year).toFixed(1)} ${yOf(p.p10_eur).toFixed(1)}`).join(" ");
+        const flatPath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.year).toFixed(1)} ${yOf(p.flat_dca_p50_eur).toFixed(1)}`).join(" ");
+
+        const p10Rev = [...pts].reverse().map((p) => `${xOf(p.year).toFixed(1)} ${yOf(p.p10_eur).toFixed(1)}`).join(" L ");
+        const bandPath = `${p90Path} L ${p10Rev} Z`;
+
+        const xLabels = pts
+          .map((p) => `<text x="${xOf(p.year).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${p.year}A</text>`)
+          .join("");
+
+        const dots = milestones
+          .map(
+            (m) => `
+            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.p50_eur).toFixed(1)}" r="3.2" fill="#38bdf8" />
+            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.flat_dca_p50_eur).toFixed(1)}" r="2.8" fill="#ff9900" />
+          `
+          )
+          .join("");
+
+        svg.innerHTML = `
+          ${grid}
+          <path d="${bandPath}" fill="rgba(56, 189, 248, 0.12)" />
+          <path d="${p90Path}" fill="none" stroke="#10b981" stroke-width="1.7" stroke-dasharray="4,3" />
+          <path d="${p50Path}" fill="none" stroke="#38bdf8" stroke-width="2.4" />
+          <path d="${p10Path}" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="3,3" />
+          <path d="${flatPath}" fill="none" stroke="#ff9900" stroke-width="2" />
+          ${dots}
+          ${xLabels}
+          <g font-family="monospace" font-size="9">
+            <rect x="${padL}" y="5" width="8" height="8" fill="#10b981" />
+            <text x="${padL + 12}" y="12" fill="#10b981">P90</text>
+            <rect x="${padL + 46}" y="5" width="8" height="8" fill="#38bdf8" />
+            <text x="${padL + 58}" y="12" fill="#38bdf8">P50 Step-Up</text>
+            <rect x="${padL + 132}" y="5" width="8" height="8" fill="#ef4444" />
+            <text x="${padL + 144}" y="12" fill="#ef4444">P10</text>
+            <rect x="${padL + 178}" y="5" width="8" height="8" fill="#ff9900" />
+            <text x="${padL + 190}" y="12" fill="#ff9900">DCA Plano P50</text>
+          </g>
+        `;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Smart DCA Backtester (Vista 2)                                     */
+      /* ------------------------------------------------------------------ */
+      async function runBacktest() {
+        const symbol = $("btSymbolSelect").value || "BTC/EUR";
+        const weeks = Number($("btWeeksSelect").value) || 156;
+        const btn = $("runBacktestBtn");
+        btn.disabled = true;
+        $("backtestStatus").textContent = `Simulando ${symbol} (${weeks} sem)...`;
+
+        try {
+          let res = await fetch("/api/quant/backtest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              symbol,
+              weeks,
+              weekly_eur: state.weeklyEur,
+            }),
+          });
+          if (res.status === 405) {
+            res = await fetch(
+              `/api/quant/backtest?symbol=${encodeURIComponent(symbol)}&weeks=${weeks}&weekly_eur=${state.weeklyEur}`
+            );
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.backtest = data;
+          renderBacktest(data, symbol, weeks);
+          $("backtestStatus").textContent = `${symbol} · ${weeks} sem OK`;
+        } catch (err) {
+          $("backtestStatus").textContent = `Error: ${err.message}`;
+          $("backtestSvg").innerHTML = `<text x="230" y="95" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">Endpoint /api/quant/backtest no disponible (${escapeHtml(err.message)})</text>`;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function extractBacktestSeries(data) {
+        if (!data || typeof data !== "object") return [];
+        const rawList =
+          data.points ||
+          data.curve ||
+          data.series ||
+          data.equity_curve ||
+          data.timeline ||
+          data.history ||
+          data.snapshots ||
+          [];
+        if (Array.isArray(rawList) && rawList.length > 0) {
+          return rawList.map((pt, idx) => ({
+            week: Number(pt.week ?? pt.step ?? pt.index ?? idx + 1),
+            standard: Number(
+              pt.standard_dca_eur ??
+                pt.standard_value_eur ??
+                pt.dca_standard_eur ??
+                pt.standard_eur ??
+                pt.baseline_eur ??
+                pt.standard ??
+                0
+            ),
+            quant: Number(
+              pt.quant_dca_eur ??
+                pt.quant_value_eur ??
+                pt.smart_dca_eur ??
+                pt.zscore_dca_eur ??
+                pt.quant_eur ??
+                pt.smart ??
+                pt.quant ??
+                0
+            ),
+          }));
+        }
+        const stdArr = data.standard_curve || (data.standard_dca && data.standard_dca.curve) || [];
+        const qntArr = data.quant_curve || (data.quant_dca && data.quant_dca.curve) || [];
+        const len = Math.min(stdArr.length, qntArr.length);
+        const out = [];
+        for (let i = 0; i < len; i++) {
+          out.push({
+            week: i + 1,
+            standard: Number(typeof stdArr[i] === "object" ? stdArr[i].value_eur ?? stdArr[i].eur ?? 0 : stdArr[i]),
+            quant: Number(typeof qntArr[i] === "object" ? qntArr[i].value_eur ?? qntArr[i].eur ?? 0 : qntArr[i]),
+          });
+        }
+        return out;
+      }
+
+      function renderBacktest(data, symbol, weeks) {
+        const outperf = Number(data.outperformance_eur ?? 0);
+        const ddRed = Number(data.drawdown_reduction_pct ?? 0);
+        const sharpe = Number(data.sharpe_ratio ?? data.quant_sharpe ?? (data.quant_dca && data.quant_dca.sharpe_ratio) ?? 0);
+
+        $("btOutperfVal").textContent = `${outperf >= 0 ? "+" : ""}${fmtEur(outperf)}`;
+        $("btOutperfVal").className = `kpi-val ${outperf >= 0 ? "pos" : "neg"}`;
+        $("btDrawdownVal").textContent = `${ddRed >= 0 ? "+" : ""}${fmtNum(ddRed, 2)}%`;
+        $("btSharpeVal").textContent = fmtNum(sharpe, 2);
+
+        const series = extractBacktestSeries(data);
+        const svg = $("backtestSvg");
+        if (series.length < 2) {
+          svg.innerHTML = `<text x="230" y="95" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">Sin serie temporal para graficar</text>`;
+          return;
+        }
+
+        const last = series[series.length - 1];
+        $("btChartLegend").textContent = `Quant: ${fmtEur(last.quant, 0)} vs Estándar: ${fmtEur(last.standard, 0)}`;
+        $("btSummaryNote").textContent =
+          data.summary ||
+          data.explanation ||
+          data.note ||
+          `Backtest sobre ${symbol} (${weeks} semanas): Quant Z-Score DCA finaliza en ${fmtEur(last.quant)} frente a ${fmtEur(last.standard)} del DCA estándar.`;
+
+        const W = 460;
+        const H = 190;
+        const padL = 50;
+        const padR = 16;
+        const padT = 24;
+        const padB = 26;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const maxVal = Math.max(100, ...series.map((p) => Math.max(p.standard, p.quant))) * 1.08;
+
+        const xOf = (i) => padL + (i / (series.length - 1)) * innerW;
+        const yOf = (v) => padT + innerH - (Math.max(0, v) / maxVal) * innerH;
+
+        let grid = "";
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + (innerH * i) / 3;
+          const v = maxVal * (1 - i / 3);
+          grid += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${escapeHtml(fmtCompactEur(v))}</text>
+          `;
+        }
+
+        const stdPath = series.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.standard).toFixed(1)}`).join(" ");
+        const qntPath = series.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.quant).toFixed(1)}`).join(" ");
+
+        svg.innerHTML = `
+          ${grid}
+          <path d="${stdPath}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,3" />
+          <path d="${qntPath}" fill="none" stroke="#10b981" stroke-width="2.3" />
+          <text x="${padL}" y="${H - 7}" fill="#64748b" font-size="9" font-family="monospace">Sem 1</text>
+          <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">Sem ${series[series.length - 1].week}</text>
+          <rect x="${padL}" y="4" width="8" height="8" fill="#94a3b8" />
+          <text x="${padL + 12}" y="11" fill="#94a3b8" font-size="9" font-family="monospace">DCA Estándar</text>
+          <rect x="${padL + 96}" y="4" width="8" height="8" fill="#10b981" />
+          <text x="${padL + 108}" y="11" fill="#10b981" font-size="9" font-family="monospace">Quant Z-Score DCA</text>
+        `;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Coinbase Spread & TradingView Signals/Webhooks (Vista 2 + Insp)    */
+      /* ------------------------------------------------------------------ */
+      async function loadCoinbaseSpread() {
+        const orderEur = Math.max(1, Number($("cbOrderEurInput").value) || state.weeklyEur || 25);
+        try {
+          const res = await fetch(`/api/coinbase/spread?live=${state.live ? "true" : "false"}&order_eur=${orderEur}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.coinbaseReport = data;
+          renderCoinbaseSpread(data);
+        } catch (err) {
+          $("coinbaseTableBody").innerHTML = `<tr><td colspan="6" class="empty-note">Error Coinbase: ${escapeHtml(err.message)}</td></tr>`;
+        }
+      }
+
+      function renderCoinbaseSpread(data) {
+        const tickers = Array.isArray(data.tickers) ? data.tickers : [];
+        const cmp = data.comparison || {};
+        if (tickers.length === 0) {
+          $("coinbaseTableBody").innerHTML = `<tr><td colspan="6" class="empty-note">Sin tickers de Coinbase.</td></tr>`;
+        } else {
+          $("coinbaseTableBody").innerHTML = tickers
+            .map(
+              (t) => `
+              <tr>
+                <td class="sym-cell">${escapeHtml(t.product_id)}</td>
+                <td class="num mono">${fmtEur(t.price_eur, 2)}</td>
+                <td class="num mono">${fmtEur(t.bid_eur, 2)}</td>
+                <td class="num mono">${fmtEur(t.ask_eur, 2)}</td>
+                <td class="num mono cyan-txt">${fmtNum(t.spread_bps, 2)} bps</td>
+                <td><span class="src-badge ${t.is_live ? "src-live" : "src-cache"}">${escapeHtml(t.source || "fallback")}</span></td>
+              </tr>
+            `
+            )
+            .join("");
+        }
+
+        $("cbSimpleFee").textContent = fmtEur(cmp.simple_fee_eur, 2);
+        $("cbSimplePct").textContent = `${fmtNum(cmp.simple_effective_pct, 2)}% efectivo`;
+        $("cbAdvFee").textContent = fmtEur(cmp.advanced_limit_fee_eur, 2);
+        $("cbAdvPct").textContent = `${fmtNum(cmp.advanced_effective_pct, 2)}% maker`;
+        $("cbSavingsVal").textContent = fmtEur(cmp.annual_savings_eur, 2);
+        $("cbRecommendation").textContent = cmp.recommendation || "Usa órdenes Limit Post-Only en Coinbase Advanced.";
+      }
+
+      async function loadTvSignals() {
+        try {
+          const res = await fetch("/api/tradingview/signals?limit=20");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.tvSignals = data;
+          renderTvPanel(data);
+          renderInspector();
+        } catch (err) {
+          $("tvSignalsTableBody").innerHTML = `<tr><td colspan="6" class="empty-note">Error TradingView: ${escapeHtml(err.message)}</td></tr>`;
+        }
+      }
+
+      function renderTvPanel(data) {
+        const summaries = Array.isArray(data.summaries) ? data.summaries : [];
+        const alerts = Array.isArray(data.recent_alerts) ? data.recent_alerts : [];
+
+        if (summaries.length === 0) {
+          $("tvSignalsTableBody").innerHTML = `<tr><td colspan="6" class="empty-note">Sin señales técnicas disponibles.</td></tr>`;
+        } else {
+          $("tvSignalsTableBody").innerHTML = summaries
+            .map((s) => {
+              const sigCls = s.signal === "COMPRA_DCA" ? "buy" : s.signal === "SOBRECOMPRA" ? "over" : "neutral";
+              const zSign = Number(s.bollinger_zscore) >= 0 ? "+" : "";
+              return `
+                <tr>
+                  <td class="sym-cell">${escapeHtml(s.symbol)}</td>
+                  <td class="num mono">${fmtNum(s.rsi_14, 1)}</td>
+                  <td class="num mono">${zSign}${fmtNum(s.bollinger_zscore, 2)}</td>
+                  <td class="mono">${escapeHtml(s.ema_trend)}</td>
+                  <td><span class="tv-pill ${sigCls}">${escapeHtml(s.signal)}</span></td>
+                  <td><a href="${escapeHtml(s.tradingview_url)}" target="_blank" rel="noopener noreferrer">Gráfico ↗</a></td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+
+        $("tvAlertCount").textContent = `${alerts.length} alertas`;
+        if (alerts.length === 0) {
+          $("tvAlertFeed").innerHTML = `<div class="empty-note">Bandeja SQLite vacía. Pulsa "Simular Alerta Webhook TradingView".</div>`;
+        } else {
+          $("tvAlertFeed").innerHTML = alerts
+            .map((al) => {
+              const actCls = al.action === "BUY" ? "buy" : al.action === "SELL" ? "over" : "neutral";
+              return `
+                <div class="alert-item">
+                  <div>
+                    <span class="tv-pill ${actCls}">${escapeHtml(al.action)}</span>
+                    <strong class="mono amber-txt" style="margin-left: 6px;">${escapeHtml(al.symbol)}</strong>
+                    <span class="mono" style="margin-left: 6px;">@ ${fmtEur(al.price, 2)}</span>
+                    <span style="color: var(--text-secondary); margin-left: 6px;">${escapeHtml(al.note || al.strategy_name)}</span>
+                  </div>
+                  <div class="panel-meta mono">#${escapeHtml(al.id ?? "—")} · ${escapeHtml(al.timeframe || "1D")}</div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      async function simulateTvWebhook() {
+        const btn = $("simulateWebhookBtn");
+        btn.disabled = true;
+        const asset = state.normalizedAssets.find((a) => a.symbol === state.selectedSymbol) || state.normalizedAssets[0];
+        const sym = asset ? asset.symbol : "BTC/EUR";
+        const price = asset && asset.price > 0 ? asset.price : 88450.0;
+
+        try {
+          const res = await fetch("/api/webhooks/tradingview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              symbol: sym,
+              action: "BUY",
+              price,
+              strategy_name: "micro-terminal-zscore",
+              timeframe: "1D",
+              note: `Alerta simulada desde UI (${sym} listo para tramo 25 €)`,
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          await loadTvSignals();
+          setFeedback(`Webhook TradingView guardado en SQLite (${sym})`);
+        } catch (err) {
+          setFeedback(`Error simulando webhook: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Portfolio SQLite Ledger (Vista 3)                                  */
+      /* ------------------------------------------------------------------ */
+      function syncTradePriceSuggestion() {
+        const sym = $("trSymbol").value.trim().toUpperCase();
+        const found = state.normalizedAssets.find((a) => a.symbol.toUpperCase() === sym);
+        if (found && found.price > 0) {
+          $("trPrice").value = found.price;
+          if (["equities", "crypto", "real_estate", "bonds", "forex"].includes(found.rawAssetClass)) {
+            $("trClass").value = found.rawAssetClass;
+          }
+        }
+      }
+
+      async function loadPortfolio() {
+        $("portfolioStatus").textContent = "Cargando SQLite...";
+        try {
+          const res = await fetch(`/api/portfolio?live=${state.live ? "true" : "false"}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.portfolio = data;
+          renderPortfolio(data);
+          $("portfolioStatus").textContent = "SQLite sincronizado";
+        } catch (err) {
+          $("portfolioStatus").textContent = `No disponible (${err.message})`;
+          $("pfPositionsBody").innerHTML = `<tr><td colspan="8" class="empty-note">Endpoint /api/portfolio pendiente o error: ${escapeHtml(err.message)}</td></tr>`;
+        }
+      }
+
+      function renderPortfolio(data) {
+        if (!data) return;
+        const summary = data.summary || data;
+        const invested = Number(summary.total_invested_eur ?? summary.invested_eur ?? summary.cost_basis_eur ?? 0);
+        const value = Number(summary.current_value_eur ?? summary.total_value_eur ?? summary.market_value_eur ?? 0);
+        const pnlEur = Number(summary.pnl_eur ?? summary.unrealized_pnl_eur ?? (value - invested));
+        const pnlPct = Number(
+          summary.pnl_pct ?? summary.unrealized_pnl_pct ?? (invested > 0 ? (pnlEur / invested) * 100 : 0)
+        );
+        const totalFees = Number(summary.total_fees_eur ?? summary.fees_eur ?? 0);
+        const feeDrag = Number(
+          summary.fee_drag_pct ?? (invested > 0 ? (totalFees / invested) * 100 : 0)
+        );
+
+        $("pfInvestedVal").textContent = fmtEur(invested);
+        $("pfValueVal").textContent = fmtEur(value);
+        $("pfPnlVal").textContent = `${pnlEur >= 0 ? "+" : ""}${fmtEur(pnlEur)}`;
+        $("pfPnlVal").className = `kpi-val ${pnlEur >= 0 ? "pos" : "neg"}`;
+        $("pfPnlPct").textContent = `${pnlPct >= 0 ? "+" : ""}${fmtNum(pnlPct, 2)}%`;
+        $("pfFeesVal").textContent = fmtEur(totalFees);
+        $("pfFeeDrag").textContent = `Fee drag: ${fmtNum(feeDrag, 2)}%`;
+
+        const positions = Array.isArray(data.positions)
+          ? data.positions
+          : Array.isArray(data.holdings)
+          ? data.holdings
+          : [];
+        $("pfPosCount").textContent = `${positions.length} posiciones`;
+
+        if (positions.length === 0) {
+          $("pfPositionsBody").innerHTML = `<tr><td colspan="8" class="empty-note">Sin posiciones abiertas. Registra tu primera compra de 25 € arriba.</td></tr>`;
+        } else {
+          $("pfPositionsBody").innerHTML = positions
+            .map((p) => {
+              const pInvested = Number(p.invested_eur ?? p.cost_basis_eur ?? 0);
+              const pVal = Number(p.current_value_eur ?? p.market_value_eur ?? pInvested);
+              const pPnl = Number(p.pnl_eur ?? p.unrealized_pnl_eur ?? (pVal - pInvested));
+              const pUnits = Number(p.units ?? p.quantity ?? 0);
+              const pAvg = Number(p.avg_price_eur ?? p.avg_cost_eur ?? (pUnits > 0 ? pInvested / pUnits : 0));
+              const pWeight = Number(p.weight_pct ?? (value > 0 ? (pVal / value) * 100 : 0));
+              const cls = pPnl >= 0 ? "pos" : "neg";
+              return `
+                <tr>
+                  <td class="sym-cell">${escapeHtml(p.symbol)}</td>
+                  <td><span class="class-tag">${escapeHtml(classLabel(p.asset_class))}</span></td>
+                  <td class="num mono">${fmtNum(pUnits, 4)}</td>
+                  <td class="num mono">${fmtEur(pAvg, 2)}</td>
+                  <td class="num mono">${fmtEur(pInvested, 2)}</td>
+                  <td class="num mono">${fmtEur(pVal, 2)}</td>
+                  <td class="num mono ${cls}">${pPnl >= 0 ? "+" : ""}${fmtEur(pPnl, 2)}</td>
+                  <td class="num mono">${fmtNum(pWeight, 1)}%</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+
+        const trades = Array.isArray(data.recent_trades)
+          ? data.recent_trades
+          : Array.isArray(data.trades)
+          ? data.trades
+          : [];
+        $("pfTradesCount").textContent = `${trades.length} operaciones`;
+
+        if (trades.length === 0) {
+          $("pfTradesBody").innerHTML = `<tr><td colspan="7" class="empty-note">Sin operaciones registradas en SQLite.</td></tr>`;
+        } else {
+          $("pfTradesBody").innerHTML = trades
+            .map((t) => {
+              const rawDate = String(t.executed_at || t.created_at || t.timestamp || "—").slice(0, 10);
+              return `
+                <tr>
+                  <td class="mono">${escapeHtml(rawDate)}</td>
+                  <td class="sym-cell">${escapeHtml(t.symbol)}</td>
+                  <td>${escapeHtml(t.broker || "—")}</td>
+                  <td class="num mono">${fmtEur(t.amount_eur, 2)}</td>
+                  <td class="num mono">${fmtEur(t.price_eur, 2)}</td>
+                  <td class="num mono">${fmtEur(t.fee_eur ?? 0, 2)}</td>
+                  <td class="num">
+                    <button type="button" class="btn-danger-xs" data-del-trade="${escapeHtml(t.id)}">Borrar</button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+
+          $("pfTradesBody").querySelectorAll("button[data-del-trade]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              deleteTrade(btn.getAttribute("data-del-trade"));
+            });
+          });
+        }
+      }
+
+      async function submitTrade(e) {
+        e.preventDefault();
+        const btn = $("submitTradeBtn");
+        btn.disabled = true;
+        $("tradeFeedback").textContent = "Guardando operación...";
+
+        const payload = {
+          symbol: $("trSymbol").value.trim().toUpperCase(),
+          asset_class: $("trClass").value,
+          amount_eur: Number($("trAmount").value) || 25,
+          price_eur: Number($("trPrice").value) || 1,
+          fee_eur: Math.max(0, Number($("trFee").value) || 0),
+          broker: $("trBroker").value.trim() || "manual",
+        };
+
+        try {
+          const res = await fetch("/api/portfolio/trades", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          $("tradeFeedback").textContent = `Compra de ${fmtEur(payload.amount_eur)} en ${payload.symbol} guardada ✓`;
+          await loadPortfolio();
+          if (state.usePortfolioHoldings) {
+            loadDcaPlan();
+          }
+        } catch (err) {
+          $("tradeFeedback").textContent = `Error al guardar: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function deleteTrade(tradeId) {
+        if (!tradeId) return;
+        $("tradeFeedback").textContent = `Borrando operación #${tradeId}...`;
+        try {
+          const res = await fetch(`/api/portfolio/trades/${encodeURIComponent(tradeId)}`, {
+            method: "DELETE",
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          $("tradeFeedback").textContent = `Operación #${tradeId} eliminada`;
+          await loadPortfolio();
+          if (state.usePortfolioHoldings) {
+            loadDcaPlan();
+          }
+        } catch (err) {
+          $("tradeFeedback").textContent = `Error al borrar: ${err.message}`;
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Academy & Real Estate Glossary (Vista 3)                           */
+      /* ------------------------------------------------------------------ */
+      async function loadAcademy() {
+        try {
+          const res = await fetch("/api/academy/lessons");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.academy = data;
+          renderAcademy();
+        } catch (err) {
+          $("lessonsGrid").innerHTML = `<div class="empty-note" style="grid-column: 1 / -1;">Error cargando Academia: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      function renderAcademy() {
+        const lessons = Array.isArray(state.academy.lessons) ? state.academy.lessons : [];
+        const glossary = Array.isArray(state.academy.real_estate_glossary) ? state.academy.real_estate_glossary : [];
+
+        $("academyMeta").textContent = `${lessons.length} lecciones · ${glossary.length} términos REIT`;
+
+        if (lessons.length === 0) {
+          $("lessonsGrid").innerHTML = `<div class="empty-note" style="grid-column: 1 / -1;">Sin lecciones disponibles.</div>`;
+        } else {
+          if (!lessons.some((l) => l.slug === state.selectedLessonSlug)) {
+            state.selectedLessonSlug = lessons[0].slug;
+          }
+          $("lessonsGrid").innerHTML = lessons
+            .map((l) => {
+              const active = l.slug === state.selectedLessonSlug ? "active" : "";
+              return `
+                <button type="button" class="lesson-card ${active}" data-slug="${escapeHtml(l.slug)}">
+                  <div class="week-num" style="width: 100%;">
+                    <span class="cyan-txt">${escapeHtml(l.category)}</span>
+                    <span>${escapeHtml(l.read_time_min)} min</span>
+                  </div>
+                  <div style="font-weight: 700; color: var(--text-primary); font-size: 12px;">${escapeHtml(l.title)}</div>
+                </button>
+              `;
+            })
+            .join("");
+
+          $("lessonsGrid").querySelectorAll(".lesson-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              state.selectedLessonSlug = card.getAttribute("data-slug");
+              renderAcademy();
+            });
+          });
+
+          const current = lessons.find((l) => l.slug === state.selectedLessonSlug) || lessons[0];
+          const metricsHtml = (current.key_metrics || [])
+            .map((m) => `<li style="margin-left: 16px; color: var(--text-secondary);">${escapeHtml(m)}</li>`)
+            .join("");
+          $("lessonDetailBox").innerHTML = `
+            <div class="ctrl-label">
+              <span class="amber-txt">${escapeHtml(current.title)}</span>
+              <span>${escapeHtml(current.read_time_min)} MIN</span>
+            </div>
+            <p style="color: var(--text-primary); font-size: 12px;">${escapeHtml(current.summary)}</p>
+            <ul style="display: flex; flex-direction: column; gap: 3px; font-size: 12px;">${metricsHtml}</ul>
+            <div class="rule-25-box">
+              <strong>Regla práctica 25 €/sem:</strong> ${escapeHtml(current.practical_25eur_rule)}
+            </div>
+          `;
+        }
+
+        if (glossary.length === 0) {
+          $("glossaryTabs").innerHTML = "";
+          $("glossaryDetail").innerHTML = `<div class="empty-note">Glosario inmobiliario no disponible.</div>`;
+        } else {
+          if (state.selectedGlossaryIdx >= glossary.length) state.selectedGlossaryIdx = 0;
+          $("glossaryTabs").innerHTML = glossary
+            .map((g, idx) => {
+              const active = idx === state.selectedGlossaryIdx ? "active" : "";
+              return `<button type="button" class="glossary-btn ${active}" data-gidx="${idx}">${escapeHtml(g.concept)}</button>`;
+            })
+            .join("");
+
+          $("glossaryTabs").querySelectorAll(".glossary-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.selectedGlossaryIdx = Number(btn.getAttribute("data-gidx")) || 0;
+              renderAcademy();
+            });
+          });
+
+          const term = glossary[state.selectedGlossaryIdx];
+          $("glossaryDetail").innerHTML = `
+            <div class="ctrl-label">
+              <span class="cyan-txt">${escapeHtml(term.concept)}</span>
+              <span>BIENES RAÍCES</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-primary);">${escapeHtml(term.plain_spanish)}</p>
+            <div class="mono" style="font-size: 11px; color: var(--amber); background: #070a0f; padding: 6px 8px; border-radius: 3px;">
+              Fórmula: ${escapeHtml(term.formula_hint)}
+            </div>
+            <div style="font-size: 12px; color: #a7f3d0;">
+              <strong>Umbral saludable:</strong> ${escapeHtml(term.good_threshold)}
+            </div>
+            <div style="font-size: 12px; color: var(--text-secondary);">
+              <strong>Por qué importa con 25 €/sem:</strong> ${escapeHtml(term.why_it_matters_for_25eur)}
+            </div>
+          `;
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Filter & Bloomberg <GO> Command Dispatcher                         */
+      /* ------------------------------------------------------------------ */
       function setFilter(filterKey) {
         state.activeFilter = filterKey;
         document.querySelectorAll("#assetFilterPills .pill").forEach((el) => {
@@ -1928,13 +3770,7 @@
           bonds: "BONDS",
           reit: "REIT",
         };
-        const activeCmd = cmdMap[filterKey] || "ALL";
-        document.querySelectorAll("#quickButtons .qbtn[data-cmd]").forEach((el) => {
-          const c = el.getAttribute("data-cmd");
-          if (["ALL", "CRYPTO", "STOCKS", "FX", "BONDS", "REIT"].includes(c)) {
-            el.classList.toggle("active", c === activeCmd);
-          }
-        });
+        setQuickButtonActive(cmdMap[filterKey] || "ALL");
         renderMarketsTable();
       }
 
@@ -1942,37 +3778,44 @@
         const cmd = String(rawCmd || "").trim().toUpperCase();
         if (!cmd) return;
 
-        if (cmd === "ALL" || cmd === "TODO") {
+        // Vista 1 commands
+        if (cmd === "ALL" || cmd === "TODO" || cmd === "TERMINAL") {
+          setView("terminal");
           setFilter("ALL");
           highlightPanel("panelMarkets");
-          setFeedback("Filtro: TODOS los activos");
+          setFeedback("Vista TERMINAL · Todos los activos");
           return;
         }
         if (cmd === "CRYPTO" || cmd === "CRIPTO") {
+          setView("terminal");
           setFilter("crypto");
           highlightPanel("panelMarkets");
           setFeedback("Filtro: CRIPTO");
           return;
         }
         if (cmd === "STOCKS" || cmd === "ACCIONES" || cmd === "EQUITY") {
+          setView("terminal");
           setFilter("stocks");
           highlightPanel("panelMarkets");
           setFeedback("Filtro: ACCIONES / ETFs");
           return;
         }
         if (cmd === "FX" || cmd === "DIVISAS") {
+          setView("terminal");
           setFilter("fx");
           highlightPanel("panelMarkets");
           setFeedback("Filtro: DIVISAS EUR");
           return;
         }
         if (cmd === "BONDS" || cmd === "BONOS" || cmd === "ECB") {
+          setView("terminal");
           setFilter("bonds");
           highlightPanel("panelMacro");
           setFeedback("Mostrando BONOS y Curva BCE");
           return;
         }
         if (cmd === "REIT" || cmd === "INMOBILIARIO") {
+          setView("terminal");
           setFilter("reit");
           highlightPanel("panelMacro");
           setFeedback("Mostrando REIT y Spread vs 10Y");
@@ -1981,6 +3824,8 @@
         if (cmd.startsWith("DCA")) {
           const numMatch = cmd.match(/(\d+(?:[.,]\d+)?)/);
           const amt = numMatch ? parseFloat(numMatch[1].replace(",", ".")) : 25;
+          setView("terminal");
+          setQuickButtonActive("DCA 25");
           if (Number.isFinite(amt) && amt >= 1 && amt <= 10000) {
             updateWeeklyBudget(amt);
             highlightPanel("panelDca");
@@ -1989,11 +3834,66 @@
           return;
         }
         if (cmd === "AGENTS" || cmd === "AGENTES" || cmd === "BRIEFING" || cmd === "SWARM") {
+          setView("terminal");
+          setQuickButtonActive("AGENTS");
           highlightPanel("panelAgents");
           setFeedback("Ejecutando enjambre de 6 micro-agentes...");
           runSwarm();
           return;
         }
+
+        // Vista 2 commands
+        if (cmd === "QUANTUM" || cmd === "QUBO" || cmd === "MONTECARLO" || cmd === "KELLY") {
+          setView("quantum");
+          setQuickButtonActive("QUANTUM");
+          highlightPanel("panelQuantumLab");
+          setFeedback("Vista QUANTUM & BACKTEST · Laboratorio Quantum");
+          if (!state.quantLab) loadQuantumLab();
+          return;
+        }
+        if (cmd === "BACKTEST" || cmd === "ZSCORE") {
+          setView("quantum");
+          setQuickButtonActive("BACKTEST");
+          highlightPanel("panelBacktest");
+          setFeedback("Vista QUANTUM & BACKTEST · Backtester Smart DCA");
+          if (!state.backtest) runBacktest();
+          return;
+        }
+        if (cmd === "COINBASE" || cmd === "SPREAD") {
+          setView("quantum");
+          setQuickButtonActive("COINBASE");
+          highlightPanel("panelCoinbaseTv");
+          setFeedback("Vista QUANTUM & BACKTEST · Spreads Coinbase");
+          loadCoinbaseSpread();
+          return;
+        }
+        if (cmd === "TV" || cmd === "TRADINGVIEW" || cmd === "WEBHOOKS") {
+          setView("quantum");
+          setQuickButtonActive("TV");
+          highlightPanel("panelCoinbaseTv");
+          setFeedback("Vista QUANTUM & BACKTEST · Señales y Webhooks TradingView");
+          loadTvSignals();
+          return;
+        }
+
+        // Vista 3 commands
+        if (cmd === "PORTFOLIO" || cmd === "CARTERA" || cmd === "TRADES") {
+          setView("portfolio");
+          setQuickButtonActive("PORTFOLIO");
+          highlightPanel("panelPortfolio");
+          setFeedback("Vista CARTERA & ACADEMIA · Libro Contable SQLite");
+          loadPortfolio();
+          return;
+        }
+        if (cmd === "APRENDER" || cmd === "ACADEMY" || cmd === "ACADEMIA" || cmd === "GLOSARIO") {
+          setView("portfolio");
+          setQuickButtonActive("APRENDER");
+          highlightPanel("panelAcademy");
+          setFeedback("Vista CARTERA & ACADEMIA · Lecciones y Glosario REIT");
+          if (!state.academy.lessons.length) loadAcademy();
+          return;
+        }
+
         if (cmd === "LIVE") {
           $("liveToggle").checked = true;
           handleLiveToggle(true);
@@ -2001,11 +3901,12 @@
           return;
         }
 
-        // Try matching a ticker symbol
+        // Match ticker symbol in Monitor
         const found = state.normalizedAssets.find(
           (a) => a.symbol.toUpperCase() === cmd || a.symbol.toUpperCase().includes(cmd)
         );
         if (found) {
+          setView("terminal");
           setFilter("ALL");
           state.selectedSymbol = found.symbol;
           renderMarketsTable();
@@ -2015,7 +3916,7 @@
           return;
         }
 
-        setFeedback(`Comando no reconocido: "${cmd}". Prueba CRYPTO, STOCKS, FX, BONDS, REIT, DCA 25, AGENTS.`);
+        setFeedback(`Comando no reconocido: "${cmd}". Prueba ALL, CRYPTO, DCA 25, AGENTS, QUANTUM, BACKTEST, COINBASE, TV, PORTFOLIO, APRENDER.`);
       }
 
       function updateWeeklyBudget(val) {
@@ -2033,29 +3934,52 @@
         $("liveToggleWrap").classList.toggle("is-live", state.live);
         $("liveToggleLabel").textContent = state.live ? "En vivo (APIs): ON" : "En vivo (APIs): OFF";
         loadMarkets();
+        loadCoinbaseSpread();
       }
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
+      function updateFixedFee(fee) {
+        const val = Math.max(0, Number(fee) || 0);
+        state.fixedFeeEur = val;
+        $("fixedFeeInput").value = val.toFixed(2);
+        document.querySelectorAll(".fee-chip").forEach((c) => {
+          c.classList.toggle("active", Number(c.getAttribute("data-fee")) === val);
+        });
+        renderInspector();
+        loadDcaPlan();
       }
 
-      // Wire events
+      /* ------------------------------------------------------------------ */
+      /* Wire Events                                                        */
+      /* ------------------------------------------------------------------ */
       $("cmdForm").addEventListener("submit", (e) => {
         e.preventDefault();
         executeCommand($("cmdInput").value);
       });
 
       document.addEventListener("keydown", (e) => {
-        if ((e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if ((e.key === "/" && tag !== "INPUT" && tag !== "SELECT") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
           e.preventDefault();
           $("cmdInput").focus();
           $("cmdInput").select();
         }
+      });
+
+      document.querySelectorAll("#viewTabs .view-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const v = tab.getAttribute("data-view");
+          setView(v);
+          if (v === "quantum") {
+            setQuickButtonActive("QUANTUM");
+            setFeedback("Vista QUANTUM & BACKTEST");
+          } else if (v === "portfolio") {
+            setQuickButtonActive("PORTFOLIO");
+            setFeedback("Vista CARTERA & ACADEMIA");
+          } else {
+            setQuickButtonActive("ALL");
+            setFeedback("Vista TERMINAL");
+          }
+        });
       });
 
       document.querySelectorAll("#quickButtons .qbtn").forEach((btn) => {
@@ -2099,17 +4023,6 @@
         });
       });
 
-      function updateFixedFee(fee) {
-        const val = Math.max(0, Number(fee) || 0);
-        state.fixedFeeEur = val;
-        $("fixedFeeInput").value = val.toFixed(2);
-        document.querySelectorAll(".fee-chip").forEach((c) => {
-          c.classList.toggle("active", Number(c.getAttribute("data-fee")) === val);
-        });
-        renderInspector();
-        loadDcaPlan();
-      }
-
       document.querySelectorAll(".fee-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
           updateFixedFee(chip.getAttribute("data-fee"));
@@ -2120,12 +4033,60 @@
         updateFixedFee(e.target.value);
       });
 
+      $("usePortfolioCheck").addEventListener("change", (e) => {
+        state.usePortfolioHoldings = Boolean(e.target.checked);
+        $("usePortfolioWrap").classList.toggle("active", state.usePortfolioHoldings);
+        loadDcaPlan();
+      });
+
       $("runSwarmBtn").addEventListener("click", runSwarm);
 
-      // Initial boot
-      async function init() {
-        await loadHealth();
-        await Promise.all([loadMarkets(), loadDcaPlan()]);
+      // Vista 2 events
+      $("qStepUpRange").addEventListener("input", (e) => {
+        $("qStepUpVal").textContent = `${e.target.value}%`;
+      });
+      $("qYearsRange").addEventListener("input", (e) => {
+        $("qYearsVal").textContent = `${e.target.value} años`;
+      });
+      $("qRiskRange").addEventListener("input", (e) => {
+        $("qRiskVal").textContent = fmtNum(e.target.value, 1);
+      });
+      $("qWeeklyInput").addEventListener("change", (e) => {
+        $("qWeeklyLabel").textContent = `${fmtNum(e.target.value, 0)} €`;
+      });
+
+      $("runQuantBtn").addEventListener("click", loadQuantumLab);
+      $("runBacktestBtn").addEventListener("click", runBacktest);
+      $("refreshCbBtn").addEventListener("click", loadCoinbaseSpread);
+      $("refreshTvBtn").addEventListener("click", loadTvSignals);
+      $("simulateWebhookBtn").addEventListener("click", simulateTvWebhook);
+
+      // Vista 3 events
+      document.querySelectorAll("#tradeQuickSymbols .sym-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll("#tradeQuickSymbols .sym-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          $("trSymbol").value = chip.getAttribute("data-sym");
+          $("trClass").value = chip.getAttribute("data-cls");
+          syncTradePriceSuggestion();
+        });
+      });
+      $("trSymbol").addEventListener("change", syncTradePriceSuggestion);
+      $("tradeForm").addEventListener("submit", submitTrade);
+
+      /* ------------------------------------------------------------------ */
+      /* Non-blocking Initialization                                        */
+      /* ------------------------------------------------------------------ */
+      function init() {
+        loadHealth();
+        loadMarkets();
+        loadDcaPlan();
+        loadTvSignals();
+        loadCoinbaseSpread();
+        loadQuantumLab();
+        runBacktest();
+        loadPortfolio();
+        loadAcademy();
       }
 
       init();

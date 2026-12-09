@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Query
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from micro_terminal import __version__
@@ -22,7 +22,9 @@ from micro_terminal.integrations import (
     TradingViewWebhookStore,
     build_default_tv_signals,
 )
+from micro_terminal.portfolio import PortfolioLedger, PortfolioSummary, TradeCreate, TradeRecord
 from micro_terminal.quant import QuantumLabReport, run_quantum_lab
+from micro_terminal.quant.backtest import DcaBacktestComparison, run_dca_backtest
 
 _UI_INDEX_PATH = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 
@@ -36,6 +38,7 @@ class DcaPlanRequest(BaseModel):
     fixed_fee_eur: float = Field(default=0.0, ge=0.0)
     pct_fee: float = Field(default=0.002, ge=0.0, le=0.2)
     current_holdings: dict[str, float] | None = None
+    use_portfolio_holdings: bool = False
 
 
 class BriefingRequest(DcaPlanRequest):
@@ -71,9 +74,27 @@ class QuantLabRequest(BaseModel):
     k_assets: int = Field(default=3, ge=1, le=5)
 
 
+class BacktestRequest(BaseModel):
+    """Parámetros de entrada para ejecutar el backtester comparativo DCA."""
+
+    asset: str = Field(default="BTC/EUR", min_length=1, max_length=24)
+    weekly_eur: float = Field(default=25.0, ge=1.0, le=10000.0)
+    weeks: int = Field(default=156, ge=24, le=520)
+    fixed_fee_eur: float = Field(default=0.0, ge=0.0)
+    pct_fee: float = Field(default=0.002, ge=0.0, le=0.2)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Construye y configura la instancia de FastAPI."""
     cfg = settings or Settings.from_env()
+
+    async def _build_price_map(live: bool = False) -> dict[str, float]:
+        snapshot = await fetch_market_snapshot(
+            live=live,
+            cache_db_path=cfg.cache_db_path,
+            ttl_sec=cfg.cache_ttl_sec,
+        )
+        return {q.symbol.upper(): q.price_eur for q in snapshot.quotes}
 
     application = FastAPI(
         title="micro-terminal",
@@ -100,13 +121,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @application.post("/api/dca/plan")
     async def create_dca_plan(payload: DcaPlanRequest) -> WeeklyPlan:
+        holdings = payload.current_holdings
+        if payload.use_portfolio_holdings and holdings is None:
+            price_map = await _build_price_map(live=False)
+            holdings = PortfolioLedger(cfg.portfolio_db_path).summarize(price_map).holdings_by_class
         return build_weekly_plan(
             weekly_eur=payload.weekly_eur,
             profile=payload.profile,
             mode=payload.mode,
             fixed_fee_eur=payload.fixed_fee_eur,
             pct_fee=payload.pct_fee,
-            current_holdings=payload.current_holdings,
+            current_holdings=holdings,
         )
 
     @application.post("/api/agents/briefing")
@@ -116,13 +141,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
         )
+        holdings = payload.current_holdings
+        if payload.use_portfolio_holdings and holdings is None:
+            price_map = {q.symbol.upper(): q.price_eur for q in snapshot.quotes}
+            holdings = PortfolioLedger(cfg.portfolio_db_path).summarize(price_map).holdings_by_class
         plan = build_weekly_plan(
             weekly_eur=payload.weekly_eur,
             profile=payload.profile,
             mode=payload.mode,
             fixed_fee_eur=payload.fixed_fee_eur,
             pct_fee=payload.pct_fee,
-            current_holdings=payload.current_holdings,
+            current_holdings=holdings,
         )
         return await run_swarm_briefing(snapshot, plan, settings=cfg)
 
@@ -180,6 +209,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             kelly_fraction=payload.kelly_fraction,
             risk_aversion=payload.risk_aversion,
             k_assets=payload.k_assets,
+        )
+
+    @application.post("/api/quant/backtest")
+    async def compute_quant_backtest(payload: BacktestRequest) -> DcaBacktestComparison:
+        try:
+            return run_dca_backtest(
+                asset=payload.asset,
+                weekly_eur=payload.weekly_eur,
+                weeks=payload.weeks,
+                fixed_fee_eur=payload.fixed_fee_eur,
+                pct_fee=payload.pct_fee,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.get("/api/portfolio")
+    async def get_portfolio_summary() -> PortfolioSummary:
+        price_map = await _build_price_map(live=False)
+        return PortfolioLedger(cfg.portfolio_db_path).summarize(price_map)
+
+    @application.post("/api/portfolio/trades")
+    async def record_portfolio_trade(payload: TradeCreate) -> TradeRecord:
+        try:
+            return PortfolioLedger(cfg.portfolio_db_path).record_trade(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.delete("/api/portfolio/trades/{trade_id}")
+    async def delete_portfolio_trade(trade_id: int) -> dict[str, object]:
+        deleted = PortfolioLedger(cfg.portfolio_db_path).delete_trade(trade_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Operación no encontrada")
+        return {"deleted": True, "id": trade_id}
+
+    @application.get("/api/portfolio/export.csv")
+    async def export_portfolio_csv() -> PlainTextResponse:
+        csv_text = PortfolioLedger(cfg.portfolio_db_path).export_csv()
+        return PlainTextResponse(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="micro-terminal-portfolio.csv"'},
         )
 
     @application.get("/api/academy/lessons")

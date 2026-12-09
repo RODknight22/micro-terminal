@@ -27,8 +27,13 @@ Puedes escribir comandos rápidos arriba (pulsa `/` o `Ctrl+K` para enfocar) o h
 - `FX` — Divisas del BCE (`EUR/USD`, `EUR/GBP`, `EUR/CHF`, `EUR/JPY`, `EUR/MXN`)
 - `BONDS` — Curva de tipos Eurozona BCE + `XEON.DE` / `EUNH.DE`
 - `REIT` — Bienes raíces cotizados (`MRL.MC`, `COL.MC`, `O`, `IWDP.L`) + spread vs Bono 10Y
-- `DCA 25` — Planificador de 25 €/semana con Escudo Anti-Comisiones y proyección a 10 años
+- `DCA 25` — Planificador de 25 €/semana con Escudo Anti-Comisiones y rebalanceo con cartera real SQLite
 - `AGENTS` — Ejecutar briefing de los 6 micro-agentes especialistas
+- `QUANTUM` — Simulador Monte Carlo + Step-Up DCA, Quarter-Kelly Barbell y Solver QUBO/Ising
+- `BACKTEST` — Backtester comparativo `DCA Estándar` vs `Quant Z-Score DCA`
+- `COINBASE` / `TV` — Spread Coinbase Advanced vs Simple + señales RSI/Z-Score y Webhooks TradingView
+- `PORTFOLIO` — Libro contable personal en SQLite (`POST /api/portfolio/trades`, exportación CSV)
+- `APRENDER` — Academia práctica de Bienes Raíces (`REIT/SOCIMI`, `FFO`, `NAV`, `Spread 10Y`, `LTV`) y Quant Finance
 
 ## Micro-Agentes con Modelos Pequeños
 
