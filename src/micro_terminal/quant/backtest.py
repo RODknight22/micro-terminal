@@ -13,8 +13,11 @@ import math
 import random
 import statistics
 from dataclasses import dataclass
+from pathlib import Path
 
 from pydantic import BaseModel
+
+from micro_terminal.connectors.history import HistoricalCandlesConnector, SQLiteCandleStore
 
 _BCE_ANNUAL_RATE: float = 0.0315
 _RISK_FREE_ANNUAL_RATE: float = 0.02
@@ -123,6 +126,8 @@ class DcaBacktestComparison(BaseModel):
     drawdown_reduction_pct: float
     equity_curve: list[BacktestPoint]
     educational_takeaway: str
+    price_source: str = "synthetic-gbm"
+    is_live_history: bool = False
 
 
 def generate_weekly_price_series(
@@ -272,20 +277,12 @@ def _sample_equity_curve(points: list[BacktestPoint], max_points: int = 60) -> l
     return [points[i] for i in indices]
 
 
-def run_dca_backtest(
-    asset: str = "BTC/EUR",
-    weekly_eur: float = 25.0,
-    weeks: int = 156,
-    fixed_fee_eur: float = 0.0,
-    pct_fee: float = 0.002,
-    prices: list[float] | None = None,
-    seed: int = 42,
-) -> DcaBacktestComparison:
-    """Ejecuta un backtest comparativo entre DCA Estándar y Smart DCA (Z-Score + Reserva BCE).
-
-    Ambas estrategias reciben exactamente la misma aportación semanal acumulada
-    (`weekly_eur * weeks`), garantizando una comparación financieramente justa.
-    """
+def _validate_backtest_params(
+    weekly_eur: float,
+    weeks: int,
+    fixed_fee_eur: float,
+    pct_fee: float,
+) -> None:
     if weekly_eur <= 0.0:
         raise ValueError("weekly_eur debe ser mayor que 0.")
     if weeks <= 0:
@@ -299,6 +296,30 @@ def run_dca_backtest(
             "La comisión por operación (fixed_fee_eur + weekly_eur * pct_fee) "
             "debe ser estrictamente inferior a weekly_eur."
         )
+
+
+def run_dca_backtest(
+    asset: str = "BTC/EUR",
+    weekly_eur: float = 25.0,
+    weeks: int = 156,
+    fixed_fee_eur: float = 0.0,
+    pct_fee: float = 0.002,
+    prices: list[float] | None = None,
+    seed: int = 42,
+    price_source: str = "synthetic-gbm",
+    is_live_history: bool = False,
+) -> DcaBacktestComparison:
+    """Ejecuta un backtest comparativo entre DCA Estándar y Smart DCA (Z-Score + Reserva BCE).
+
+    Ambas estrategias reciben exactamente la misma aportación semanal acumulada
+    (`weekly_eur * weeks`), garantizando una comparación financieramente justa.
+    """
+    _validate_backtest_params(
+        weekly_eur=weekly_eur,
+        weeks=weeks,
+        fixed_fee_eur=fixed_fee_eur,
+        pct_fee=pct_fee,
+    )
 
     if prices is not None:
         if len(prices) < weeks:
@@ -422,4 +443,72 @@ def run_dca_backtest(
         drawdown_reduction_pct=drawdown_reduction_pct,
         equity_curve=_sample_equity_curve(raw_points),
         educational_takeaway=educational_takeaway,
+        price_source=price_source,
+        is_live_history=is_live_history,
+    )
+
+
+async def run_dca_backtest_with_history(
+    asset: str = "BTC/EUR",
+    weekly_eur: float = 25.0,
+    weeks: int = 156,
+    fixed_fee_eur: float = 0.0,
+    pct_fee: float = 0.002,
+    live: bool = False,
+    candles_db_path: Path | None = None,
+    fx_rates: dict[str, float] | None = None,
+) -> DcaBacktestComparison:
+    """Ejecuta el backtest DCA usando velas semanales reales en EUR cuando `live=True`.
+
+    Si `live=False` o la serie histórica tiene menos de 24 cierres válidos reales
+    (o degrada a fallback sintético), delega limpiamente en el motor sintético GBM.
+    """
+    _validate_backtest_params(
+        weekly_eur=weekly_eur,
+        weeks=weeks,
+        fixed_fee_eur=fixed_fee_eur,
+        pct_fee=pct_fee,
+    )
+
+    if not live:
+        return run_dca_backtest(
+            asset=asset,
+            weekly_eur=weekly_eur,
+            weeks=weeks,
+            fixed_fee_eur=fixed_fee_eur,
+            pct_fee=pct_fee,
+        )
+
+    try:
+        store = SQLiteCandleStore(candles_db_path) if candles_db_path else None
+        connector = HistoricalCandlesConnector(store=store)
+        series = await connector.fetch_series(
+            symbol=asset,
+            interval="1wk",
+            limit=weeks,
+            live=True,
+            fx_rates=fx_rates,
+        )
+        closes = [float(p) for p in series.closes() if math.isfinite(p) and p > 0.0]
+        if len(closes) >= 24 and (series.is_live or series.source == "sqlite-stale-cache"):
+            effective_weeks = min(weeks, len(closes))
+            return run_dca_backtest(
+                asset=asset,
+                weekly_eur=weekly_eur,
+                weeks=effective_weeks,
+                fixed_fee_eur=fixed_fee_eur,
+                pct_fee=pct_fee,
+                prices=closes[-effective_weeks:],
+                price_source=series.source,
+                is_live_history=series.is_live,
+            )
+    except Exception:
+        pass
+
+    return run_dca_backtest(
+        asset=asset,
+        weekly_eur=weekly_eur,
+        weeks=weeks,
+        fixed_fee_eur=fixed_fee_eur,
+        pct_fee=pct_fee,
     )

@@ -411,16 +411,35 @@ def default_demo_series() -> dict[str, list[float]]:
 
 def build_default_tv_signals(
     price_overrides: dict[str, float] | None = None,
+    series_overrides: dict[str, list[float]] | None = None,
 ) -> list[TechnicalSummary]:
     """Genera los resúmenes técnicos TradingView para los 5 activos núcleo.
 
+    Si se pasan `series_overrides` con al menos 15 precios positivos para un símbolo
+    (búsqueda insensible a mayúsculas), sustituye la serie demo por la serie real.
     Si se pasan `price_overrides` (precios en vivo), sustituye el último cierre
     ajustando suavemente la serie para que RSI y Z-Score reflejen el precio real.
     """
-    overrides = {k.strip().upper(): float(v) for k, v in (price_overrides or {}).items() if v > 0}
+    overrides = {
+        k.strip().upper(): float(v)
+        for k, v in (price_overrides or {}).items()
+        if v is not None and math.isfinite(float(v)) and float(v) > 0.0
+    }
+    series_map: dict[str, list[float]] = {}
+    for key, raw_series in (series_overrides or {}).items():
+        if not raw_series:
+            continue
+        clean_series = [
+            float(p)
+            for p in raw_series
+            if p is not None and math.isfinite(float(p)) and float(p) > 0.0
+        ]
+        if len(clean_series) >= 15:
+            series_map[key.strip().upper()] = clean_series
+
     summaries: list[TechnicalSummary] = []
     for symbol, prices in default_demo_series().items():
-        series = list(prices)
+        series = list(series_map.get(symbol.upper(), prices))
         live_price = overrides.get(symbol.upper())
         if live_price is not None and series and series[-1] > 0:
             # Escalado suave solo si el precio en vivo difiere mucho de la serie base
