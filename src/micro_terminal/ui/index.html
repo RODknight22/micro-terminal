@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MICRO-TERMINAL v0.1 // 25 EUR/SEM</title>
+  <style>
+    :root {
+      --bg-root: #0a0e14;
+      --bg-panel: #111827;
+      --bg-panel-alt: #0f172a;
+      --bg-elevated: #162032;
+      --border: #1f2937;
+      --border-bright: #334155;
+      --amber: #ff9900;
+      --amber-soft: rgba(255, 153, 0, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --font-mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Fixed Terminal Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10, 14, 20, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-bright);
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      background: var(--amber);
+      color: #000000;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 3px;
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+    }
+
+    .cmd-box {
+      flex: 1;
+      min-width: 260px;
+      max-width: 620px;
+      display: flex;
+      align-items: center;
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .cmd-box:focus-within {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.35);
+    }
+
+    .cmd-prompt {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      padding: 0 8px 0 10px;
+      user-select: none;
+    }
+
+    .cmd-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 6px;
+      text-transform: uppercase;
+    }
+
+    .cmd-input::placeholder {
+      text-transform: none;
+      color: var(--text-muted);
+    }
+
+    .cmd-kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      margin-right: 6px;
+    }
+
+    .btn-go {
+      background: var(--amber);
+      color: #000000;
+      border: none;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 14px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-go:hover {
+      filter: brightness(1.12);
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-bright);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .health-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .health-dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red);
+    }
+
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-buttons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .qbtn {
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .qbtn:hover {
+      border-color: var(--amber);
+      color: var(--text-primary);
+    }
+
+    .qbtn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .qbtn.accent-cyan {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+    }
+
+    .qbtn.accent-cyan:hover {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+    }
+
+    .live-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+    }
+
+    .live-toggle input {
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .live-toggle.is-live {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    /* Main Grid Layout */
+    .terminal-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px 16px 28px;
+      max-width: 1720px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel.highlight {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.25);
+    }
+
+    .panel-1 { grid-column: span 7; }
+    .panel-2 { grid-column: span 5; }
+    .panel-3 { grid-column: span 5; }
+    .panel-4 { grid-column: span 7; }
+
+    @media (max-width: 1180px) {
+      .panel-1, .panel-2, .panel-3, .panel-4 {
+        grid-column: span 12;
+      }
+    }
+
+    .panel-header {
+      background: #0d131d;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: #000000;
+      background: var(--cyan);
+      padding: 2px 6px;
+      border-radius: 2px;
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Panel 1: Market Table & Inspector */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #0b1018;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-bright);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(31, 41, 55, 0.7);
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    tbody tr.selected {
+      background: rgba(255, 153, 0, 0.11);
+    }
+
+    tbody td {
+      padding: 7px 10px;
+      white-space: nowrap;
+    }
+
+    .sym-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .name-cell {
+      color: var(--text-primary);
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .class-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-bright);
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      text-transform: uppercase;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .flat { color: var(--text-secondary); }
+
+    .src-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      font-weight: 700;
+    }
+
+    .src-live {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .src-cache {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-bright);
+    }
+
+    .inspector {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-bright);
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .insp-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .insp-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .insp-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Panel 2: DCA Planner */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    input[type="number"], select {
+      background: #070a0f;
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: var(--amber);
+    }
+
+    .seg-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      background: #070a0f;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .fee-presets {
+      display: flex;
+      gap: 4px;
+    }
+
+    .fee-chip {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 4px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .fee-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .shield-alert {
+      border-radius: 4px;
+      padding: 9px 11px;
+      font-size: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      border: 1px solid;
+    }
+
+    .shield-alert.danger {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: #fecaca;
+    }
+
+    .shield-alert.ok {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+    }
+
+    .shield-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    .shield-alert.danger .shield-tag {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    .shield-alert.ok .shield-tag {
+      background: var(--green);
+      color: #000000;
+    }
+
+    .weeks-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .weeks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .week-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--cyan);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .week-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .week-asset {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .week-amt {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .week-note {
+      font-size: 11px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* SVG Charts */
+    .chart-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .svg-box {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Panel 3: Yield Curve & Spread */
+    .spread-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+
+    .kpi-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .kpi-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .fx-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fx-chip {
+      flex: 1;
+      min-width: 110px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* Panel 4: Agent Swarm */
+    .swarm-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-swarm {
+      background: linear-gradient(135deg, #ff9900, #f59e0b);
+      color: #000000;
+      border: none;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: filter 0.14s ease;
+    }
+
+    .btn-swarm:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-swarm:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .agents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 9px;
+    }
+
+    .agent-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .agent-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .agent-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .stance-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .stance-acumular {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .stance-neutral {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(255, 153, 0, 0.4);
+    }
+
+    .stance-cautela {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .score-bar-bg {
+      height: 5px;
+      background: #070a0f;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      background: var(--cyan);
+      transition: width 0.25s ease;
+    }
+
+    .agent-headline {
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .agent-pick {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      margin-top: auto;
+    }
+
+    .chief-box {
+      background: linear-gradient(180deg, rgba(255, 153, 0, 0.08), rgba(15, 23, 42, 0.9));
+      border: 1px solid var(--amber);
+      border-radius: 5px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .chief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .chief-action {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .chief-risk {
+      font-size: 12px;
+      color: #fca5a5;
+      border-top: 1px solid rgba(255, 153, 0, 0.25);
+      padding-top: 6px;
+    }
+
+    .empty-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 12px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Terminal Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-mark">BLOOMBERG // SCALE</span>
+        <span class="brand-title">MICRO-TERMINAL v0.1 // 25 €/SEM</span>
+      </div>
+
+      <form class="cmd-box" id="cmdForm" autocomplete="off">
+        <span class="cmd-prompt">&gt;_</span>
+        <input
+          id="cmdInput"
+          class="cmd-input"
+          type="text"
+          placeholder="Escribe CRYPTO, STOCKS, FX, BONDS, REIT, DCA 25, AGENTS..."
+          aria-label="Comando Bloomberg"
+        />
+        <span class="cmd-kbd">/ o Ctrl+K</span>
+        <button type="submit" class="btn-go">GO</button>
+      </form>
+
+      <div class="status-group">
+        <label class="live-toggle" id="liveToggleWrap" title="Consultar conectores reales de mercado">
+          <input type="checkbox" id="liveToggle" />
+          <span id="liveToggleLabel">En vivo (APIs): OFF</span>
+        </label>
+        <div class="health-badge" id="healthBadge">
+          <span class="health-dot" id="healthDot"></span>
+          <span id="healthText">conectando...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-bar">
+      <div class="quick-buttons" id="quickButtons">
+        <button type="button" class="qbtn active" data-cmd="ALL">TODO</button>
+        <button type="button" class="qbtn" data-cmd="CRYPTO">CRIPTO</button>
+        <button type="button" class="qbtn" data-cmd="STOCKS">ACCIONES</button>
+        <button type="button" class="qbtn" data-cmd="FX">DIVISAS</button>
+        <button type="button" class="qbtn" data-cmd="BONDS">BONOS</button>
+        <button type="button" class="qbtn" data-cmd="REIT">INMOBILIARIO</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="DCA 25">PLAN 25 €</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="AGENTS">AGENTES</button>
+      </div>
+      <div class="panel-meta mono" id="cmdFeedback">Listo · Atajo `/` para comandos</div>
+    </div>
+  </header>
+
+  <!-- 4-Panel Responsive Terminal Workspace -->
+  <main class="terminal-grid">
+    <!-- PANEL 1: Multi-Asset Monitor -->
+    <section class="panel panel-1" id="panelMarkets">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="panel-code">MKT</span>
+          <h2 class="panel-title">Monitor Multi-Activo en EUR</h2>
+        </div>
+        <span class="panel-meta mono" id="marketsMeta">Cargando activos...</span>
+      </div>
+      <div class="panel-body">
+        <div class="filter-strip">
+          <div class="filter-pills" id="assetFilterPills">
+            <button type="button" class="pill active" data-filter="ALL">Todos</button>
+            <button type="button" class="pill" data-filter="crypto">Cripto</button>
+            <button type="button" class="pill" data-filter="stocks">Acciones</button>
+            <button type="button" class="pill" data-filter="fx">Divisas</button>
+            <button type="button" class="pill" data-filter="bonds">Bonos</button>
+            <button type="button" class="pill" data-filter="reit">Inmobiliario</button>
+          </div>
+          <span class="panel-meta mono" id="assetCountLabel">0 instrumentos</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Símbolo</th>
+                <th>Nombre</th>
+                <th>Clase</th>
+                <th class="num">Precio</th>
+                <th class="num">Var. 24h</th>
+                <th class="num">Yield %</th>
+                <th class="num">Orden Mín.</th>
+                <th>Fuente</th>
+              </tr>
+            </thead>
+            <tbody id="marketsTableBody">
+              <tr><td colspan="8" class="empty-note">Cargando snapshot de mercado...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="inspector" id="assetInspector">
+          <div>
+            <div class="insp-label">Activo Seleccionado</div>
+            <div class="insp-value" id="inspSymbol">—</div>
+            <div class="insp-sub" id="inspName">Haz clic en cualquier fila para inspeccionar</div>
+          </div>
+          <div>
+            <div class="insp-label">Con <span id="inspBudget">25.00</span> € Compras</div>
+            <div class="insp-value pos" id="inspUnits">—</div>
+            <div class="insp-sub" id="inspNet">Neto tras comisión fija</div>
+          </div>
+          <div>
+            <div class="insp-label">Renta Anual Estimada</div>
+            <div class="insp-value" id="inspAnnualYield">—</div>
+            <div class="insp-sub" id="inspYieldRate">Yield % del instrumento</div>
+          </div>
+          <div>
+            <div class="insp-label">Viabilidad Micro-Orden</div>
+            <div class="insp-value" id="inspViability">—</div>
+            <div class="insp-sub" id="inspMinOrder">Orden mínima del mercado</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: Weekly DCA 25 EUR Planner + Fee Shield -->
+    <section class="panel panel-2" id="panelDca">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="panel-code">DCA</span>
+          <h2 class="panel-title">Planificador Semanal 25 € + Escudo Anti-Comisiones</h2>
+        </div>
+        <span class="panel-meta mono" id="dcaMeta">100.00 €/mes</span>
+      </div>
+      <div class="panel-body">
+        <div class="controls-grid">
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>Presupuesto Semanal</span>
+              <span class="mono" id="weeklySliderVal">25.00 €</span>
+            </div>
+            <div class="ctrl-row">
+              <input type="range" id="weeklySlider" min="5" max="200" step="5" value="25" />
+              <input type="number" id="weeklyInput" min="1" max="10000" step="1" value="25" style="width: 74px;" />
+            </div>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>Perfil de Riesgo</span>
+              <span class="mono">DCA</span>
+            </div>
+            <select id="profileSelect">
+              <option value="conservador">Conservador (Bonos + REIT + Core)</option>
+              <option value="equilibrado" selected>Equilibrado (Multi-Activo)</option>
+              <option value="crecimiento">Crecimiento (Acciones + Cripto)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>Modo de Ejecución</span>
+              <span class="mono">1-ORDEN VS SPLIT</span>
+            </div>
+            <div class="seg-group" id="modeToggle">
+              <button type="button" class="seg-btn active" data-mode="rotation">Rotación 1-Orden</button>
+              <button type="button" class="seg-btn" data-mode="split">Fraccionado</button>
+            </div>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <span>Comisión Fija Bróker</span>
+              <span class="mono" id="feePctInfo">+0.20% var</span>
+            </div>
+            <div class="ctrl-row">
+              <div class="fee-presets">
+                <button type="button" class="fee-chip active" data-fee="0">0.00 €</button>
+                <button type="button" class="fee-chip" data-fee="0.5">0.50 €</button>
+                <button type="button" class="fee-chip" data-fee="1">1.00 €</button>
+              </div>
+              <input type="number" id="fixedFeeInput" min="0" max="50" step="0.1" value="0.00" style="width: 68px;" />
+            </div>
+          </div>
+        </div>
+
+        <div id="feeShieldBox" class="shield-alert ok">
+          <span class="shield-tag" id="feeShieldTag">ESCUDO OK</span>
+          <div id="feeShieldMsg">Calculando impacto de comisiones...</div>
+        </div>
+
+        <div>
+          <div class="ctrl-label" style="margin-bottom: 6px;">
+            <span>Calendario 4 Semanas (1 Mes)</span>
+            <span class="mono" id="monthlyTotalLabel">100.00 € / mes</span>
+          </div>
+          <div class="weeks-grid" id="weeksGrid"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <span>CRECIMIENTO COMPUESTO ESTIMADO (1 · 3 · 5 · 10 AÑOS)</span>
+            <span class="mono" id="growthSummaryLabel" style="color: var(--green);">—</span>
+          </div>
+          <svg id="growthSvg" class="svg-box" viewBox="0 0 460 155" role="img" aria-label="Crecimiento compuesto"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: ECB Yield Curve & REIT vs 10Y Spread -->
+    <section class="panel panel-3" id="panelMacro">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="panel-code">ECB</span>
+          <h2 class="panel-title">Curva Soberana BCE &amp; Bienes Raíces vs Bono 10Y</h2>
+        </div>
+        <span class="panel-meta mono" id="curveMeta">3M–30Y</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span>CURVA DE TIPOS SOBERANOS ZONA EURO (3M – 30Y)</span>
+            <span class="mono" id="curve10yBadge" style="color: var(--cyan);">10Y: —</span>
+          </div>
+          <svg id="yieldCurveSvg" class="svg-box" viewBox="0 0 460 175" role="img" aria-label="Curva soberana BCE"></svg>
+        </div>
+
+        <div class="spread-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-title">Diferencial REIT Yield % − Bono 10Y %</div>
+            <div class="kpi-val mono" id="reitSpreadVal">—</div>
+            <div class="kpi-desc" id="reitSpreadDesc">Comparando rentabilidad inmobiliaria frente al bono soberano a 10 años.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Bono 10Y vs Tramo Corto 3M</div>
+            <div class="kpi-val mono" id="curveSlopeVal">—</div>
+            <div class="kpi-desc" id="curveSlopeDesc">Pendiente 10Y − 3M de la curva europea.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ctrl-label" style="margin-bottom: 6px;">
+            <span>Resumen Rápido Divisas EUR</span>
+            <span class="mono">FX MONITOR</span>
+          </div>
+          <div class="fx-strip" id="fxStrip">
+            <div class="empty-note" style="width: 100%;">Cargando cruces EUR...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: 6-Agent Swarm Console -->
+    <section class="panel panel-4" id="panelAgents">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="panel-code">AI-6</span>
+          <h2 class="panel-title">Consola del Enjambre de Micro-Agentes</h2>
+        </div>
+        <span class="panel-meta mono" id="swarmMeta">5 Especialistas + Chief25EurAllocatorAgent</span>
+      </div>
+      <div class="panel-body">
+        <div class="swarm-toolbar">
+          <button type="button" class="btn-swarm" id="runSwarmBtn">Ejecutar Briefing 6 Agentes</button>
+          <span class="panel-meta mono" id="swarmStatus">Listo para analizar con snapshot actual</span>
+        </div>
+
+        <div class="agents-grid" id="agentsGrid">
+          <div class="empty-note" style="grid-column: 1 / -1;">
+            Pulsa <strong>Ejecutar Briefing 6 Agentes</strong> o escribe <span class="mono">AGENTS</span> arriba para generar señales.
+          </div>
+        </div>
+
+        <div class="chief-box" id="chiefBox">
+          <div class="chief-header">
+            <span>CHIEF25EURALLOCATORAGENT // DECISIÓN FINAL</span>
+            <span id="chiefProviderBadge">esperando</span>
+          </div>
+          <div class="chief-action" id="chiefAction">
+            Ejecuta el briefing para obtener la asignación recomendada de esta semana.
+          </div>
+          <div class="chief-risk" id="chiefRisk">
+            Nota de riesgo: pendiente de análisis del enjambre.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const state = {
+        live: false,
+        activeFilter: "ALL",
+        selectedSymbol: null,
+        weeklyEur: 25,
+        profile: "equilibrado",
+        mode: "rotation",
+        fixedFeeEur: 0,
+        pctFee: 0.002,
+        markets: null,
+        normalizedAssets: [],
+        plan: null,
+        briefing: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function fmtNum(val, decimals = 2) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "—";
+        return n.toLocaleString("es-ES", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      }
+
+      function fmtEur(val, decimals = 2) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "—";
+        return `${fmtNum(n, decimals)} €`;
+      }
+
+      function normalizeAssetClass(raw) {
+        const s = String(raw || "").toLowerCase().trim();
+        if (s.includes("cript") || s.includes("crypt")) return "crypto";
+        if (s.includes("stock") || s.includes("equit") || s.includes("acc") || s.includes("etf")) return "stocks";
+        if (s.includes("fx") || s.includes("divis") || s.includes("currenc")) return "fx";
+        if (s.includes("bond") || s.includes("bono") || s.includes("fixed") || s.includes("sovereign")) return "bonds";
+        if (s.includes("reit") || s.includes("inmob") || s.includes("real")) return "reit";
+        return s || "stocks";
+      }
+
+      function classLabel(cls) {
+        const map = {
+          crypto: "CRIPTO",
+          stocks: "ACCIONES",
+          fx: "DIVISAS",
+          bonds: "BONOS",
+          reit: "INMOB.",
+        };
+        return map[cls] || cls.toUpperCase();
+      }
+
+      function extractAssets(snapshot) {
+        if (!snapshot) return [];
+        const rawList =
+          snapshot.assets ||
+          snapshot.instruments ||
+          snapshot.items ||
+          snapshot.quotes ||
+          [];
+        return rawList.map((a) => {
+          const cls = normalizeAssetClass(a.asset_class || a.category || a.kind);
+          const price = Number(a.price_eur ?? a.price ?? a.last_price ?? a.rate ?? 0);
+          const chg = Number(a.change_24h_pct ?? a.change_pct ?? a.change_24h ?? 0);
+          const yld = Number(a.yield_pct ?? a.apy_pct ?? a.dividend_yield_pct ?? a.dividend_yield ?? 0);
+          const minOrd = Number(a.min_order_eur ?? a.min_order ?? a.min_eur ?? 1.0);
+          const rawSrc = a.source ?? (a.is_live === true ? "LIVE" : "CACHE");
+          const src = String(rawSrc).toUpperCase();
+          return {
+            symbol: String(a.symbol || a.ticker || "N/A"),
+            name: String(a.name || a.label || a.symbol || "Instrumento"),
+            assetClass: cls,
+            rawAssetClass: String(a.asset_class || cls),
+            price,
+            currency: String(a.quote_currency || a.currency || "EUR"),
+            change24h: chg,
+            yieldPct: yld,
+            minOrderEur: minOrd,
+            source: src,
+            isLive: Boolean(a.is_live) || src.includes("LIVE"),
+            notes: String(a.notes || a.description || ""),
+          };
+        });
+      }
+
+      function extractYieldCurve(snapshot) {
+        if (!snapshot || !snapshot.yield_curve) return [];
+        const yc = snapshot.yield_curve;
+        const tenorOrder = ["3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"];
+        let points = [];
+        if (Array.isArray(yc)) {
+          points = yc.map((p) => ({
+            tenor: String(p.tenor || p.maturity || p.label || "").toUpperCase(),
+            yieldPct: Number(p.yield_pct ?? p.rate_pct ?? p.value ?? p.yield ?? 0),
+          }));
+        } else if (typeof yc === "object") {
+          points = Object.entries(yc).map(([k, v]) => ({
+            tenor: String(k).toUpperCase(),
+            yieldPct: Number(v),
+          }));
+        }
+        points.sort((a, b) => {
+          const ia = tenorOrder.indexOf(a.tenor);
+          const ib = tenorOrder.indexOf(b.tenor);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        return points.filter((p) => p.tenor && Number.isFinite(p.yieldPct));
+      }
+
+      function setFeedback(text) {
+        $("cmdFeedback").textContent = text;
+      }
+
+      function highlightPanel(panelId) {
+        const el = $(panelId);
+        if (!el) return;
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("highlight"));
+        el.classList.add("highlight");
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        setTimeout(() => el.classList.remove("highlight"), 1800);
+      }
+
+      async function loadHealth() {
+        try {
+          const res = await fetch("/api/health");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          $("healthDot").classList.remove("offline");
+          $("healthText").textContent = `${data.provider_mode} · v${data.version}`;
+          if (Number.isFinite(Number(data.default_weekly_eur))) {
+            state.weeklyEur = Number(data.default_weekly_eur);
+            $("weeklySlider").value = Math.min(200, state.weeklyEur);
+            $("weeklyInput").value = state.weeklyEur;
+            $("weeklySliderVal").textContent = fmtEur(state.weeklyEur);
+          }
+        } catch (err) {
+          $("healthDot").classList.add("offline");
+          $("healthText").textContent = "API desconectada";
+        }
+      }
+
+      async function loadMarkets() {
+        $("marketsMeta").textContent = state.live ? "Consultando APIs en vivo..." : "Leyendo caché local...";
+        try {
+          const res = await fetch(`/api/markets?live=${state.live ? "true" : "false"}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const snapshot = await res.json();
+          state.markets = snapshot;
+          state.normalizedAssets = extractAssets(snapshot);
+
+          const liveCount = state.normalizedAssets.filter((a) => a.isLive).length;
+          $("marketsMeta").textContent = `${state.normalizedAssets.length} activos · ${liveCount} LIVE`;
+
+          if (!state.selectedSymbol && state.normalizedAssets.length > 0) {
+            state.selectedSymbol = state.normalizedAssets[0].symbol;
+          }
+
+          renderMarketsTable();
+          renderInspector();
+          renderMacroPanel();
+        } catch (err) {
+          $("marketsMeta").textContent = "Error al cargar mercado";
+          $("marketsTableBody").innerHTML = `<tr><td colspan="8" class="empty-note">Error cargando /api/markets: ${err.message}</td></tr>`;
+        }
+      }
+
+      function renderMarketsTable() {
+        const tbody = $("marketsTableBody");
+        const filter = state.activeFilter;
+        const filtered =
+          filter === "ALL"
+            ? state.normalizedAssets
+            : state.normalizedAssets.filter((a) => a.assetClass === filter);
+
+        $("assetCountLabel").textContent = `${filtered.length} instrumentos`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No hay activos para el filtro ${filter.toUpperCase()}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((a) => {
+            const chgClass = a.change24h > 0 ? "pos" : a.change24h < 0 ? "neg" : "flat";
+            const chgPrefix = a.change24h > 0 ? "+" : "";
+            const selected = a.symbol === state.selectedSymbol ? "selected" : "";
+            const priceDecimals = a.assetClass === "fx" ? 4 : a.price < 10 ? 3 : 2;
+            const priceUnit = a.assetClass === "fx" ? "" : " €";
+            return `
+              <tr class="${selected}" data-symbol="${escapeHtml(a.symbol)}">
+                <td class="sym-cell">${escapeHtml(a.symbol)}</td>
+                <td class="name-cell" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</td>
+                <td><span class="class-tag">${escapeHtml(classLabel(a.assetClass))}</span></td>
+                <td class="num mono">${fmtNum(a.price, priceDecimals)}${priceUnit}</td>
+                <td class="num mono ${chgClass}">${chgPrefix}${fmtNum(a.change24h, 2)}%</td>
+                <td class="num mono">${fmtNum(a.yieldPct, 2)}%</td>
+                <td class="num mono">${fmtEur(a.minOrderEur, 2)}</td>
+                <td><span class="src-badge ${a.isLive ? "src-live" : "src-cache"}">${escapeHtml(a.source)}</span></td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        tbody.querySelectorAll("tr[data-symbol]").forEach((row) => {
+          row.addEventListener("click", () => {
+            state.selectedSymbol = row.getAttribute("data-symbol");
+            renderMarketsTable();
+            renderInspector();
+          });
+        });
+      }
+
+      function renderInspector() {
+        const budget = state.weeklyEur;
+        $("inspBudget").textContent = fmtNum(budget, 2);
+        const asset = state.normalizedAssets.find((a) => a.symbol === state.selectedSymbol);
+        if (!asset) return;
+
+        const netEur = Math.max(0, budget - state.fixedFeeEur - budget * state.pctFee);
+        const units = asset.price > 0 ? netEur / asset.price : 0;
+        const unitDecimals = asset.assetClass === "crypto" ? 6 : 4;
+        const annualYieldEur = (netEur * asset.yieldPct) / 100;
+        const viable = netEur >= asset.minOrderEur;
+
+        $("inspSymbol").textContent = `${asset.symbol} · ${classLabel(asset.assetClass)}`;
+        $("inspName").textContent = asset.notes || asset.name;
+        $("inspUnits").textContent = `${fmtNum(units, unitDecimals)} uds`;
+        $("inspNet").textContent = `Neto invertido: ${fmtEur(netEur)}`;
+        $("inspAnnualYield").textContent = `${fmtEur(annualYieldEur)} / año`;
+        $("inspYieldRate").textContent = `Yield actual: ${fmtNum(asset.yieldPct, 2)}%`;
+        $("inspViability").textContent = viable ? "APTO 25 €" : "BAJO MÍNIMO";
+        $("inspViability").className = `insp-value ${viable ? "pos" : "neg"}`;
+        $("inspMinOrder").textContent = `Mínimo requerido: ${fmtEur(asset.minOrderEur)}`;
+      }
+
+      async function loadDcaPlan() {
+        try {
+          const res = await fetch("/api/dca/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              weekly_eur: state.weeklyEur,
+              profile: state.profile,
+              mode: state.mode,
+              fixed_fee_eur: state.fixedFeeEur,
+              pct_fee: state.pctFee,
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const plan = await res.json();
+          state.plan = plan;
+          renderDcaPanel(plan);
+        } catch (err) {
+          $("feeShieldMsg").textContent = `Error calculando plan DCA: ${err.message}`;
+        }
+      }
+
+      function renderDcaPanel(plan) {
+        const monthly = state.weeklyEur * 4;
+        $("dcaMeta").textContent = `${fmtEur(monthly)}/mes`;
+        $("monthlyTotalLabel").textContent = `${fmtEur(monthly)} / mes (${state.mode === "rotation" ? "Rotación" : "Fraccionado"})`;
+
+        const shieldTriggered = Boolean(plan.fee_shield_triggered);
+        const feePct = Number(
+          plan.effective_fee_pct ??
+            plan.fee_drag_pct ??
+            (state.weeklyEur > 0 ? ((state.fixedFeeEur + state.weeklyEur * state.pctFee) / state.weeklyEur) * 100 : 0)
+        );
+        const shieldBox = $("feeShieldBox");
+        if (shieldTriggered) {
+          shieldBox.className = "shield-alert danger";
+          $("feeShieldTag").textContent = "ALERTA COMISIÓN";
+          $("feeShieldMsg").textContent =
+            plan.fee_shield_message ||
+            plan.shield_message ||
+            plan.warning ||
+            `Comisión efectiva del ${fmtNum(feePct, 2)}% supera el umbral seguro para ${fmtEur(state.weeklyEur)}/sem. Usa bróker sin tarifa fija o acumula quincenalmente.`;
+        } else {
+          shieldBox.className = "shield-alert ok";
+          $("feeShieldTag").textContent = "ESCUDO OK";
+          $("feeShieldMsg").textContent =
+            plan.fee_shield_message ||
+            plan.shield_message ||
+            `Impacto por comisiones controlado (${fmtNum(feePct, 2)}% sobre ${fmtEur(state.weeklyEur)}/sem).`;
+        }
+
+        // Render 4-week calendar
+        const rawWeeks =
+          plan.four_week_schedule ||
+          plan.weeks ||
+          plan.weekly_schedule ||
+          plan.schedule ||
+          plan.calendar ||
+          [];
+        let weeks = [];
+        if (state.mode === "split" && Array.isArray(plan.allocations) && plan.allocations.length > 0) {
+          weeks = plan.allocations.slice(0, 5).map((alloc, idx) => ({
+            week: idx + 1,
+            symbol: alloc.ticker || alloc.symbol || alloc.asset_class,
+            assetClass: alloc.asset_class || "mix",
+            amountEur: Number(alloc.amount_eur ?? 0),
+            netEur: Math.max(0, Number(alloc.amount_eur ?? 0) - Number(alloc.estimated_fee_eur ?? 0)),
+            note: alloc.rationale || `${fmtNum(alloc.target_weight_pct ?? 0, 0)}% objetivo`,
+          }));
+        } else if (Array.isArray(rawWeeks) && rawWeeks.length > 0) {
+          weeks = rawWeeks.slice(0, 4).map((w, idx) => {
+            const allocs = Array.isArray(w.allocations) ? w.allocations : null;
+            const firstAlloc = allocs && allocs[0] ? allocs[0] : null;
+            const sym =
+              w.ticker ||
+              w.symbol ||
+              w.asset ||
+              w.target_asset ||
+              (firstAlloc ? firstAlloc.ticker || firstAlloc.symbol || firstAlloc.asset : null) ||
+              (allocs ? `${allocs.length} activos` : "CORE");
+            const cls =
+              w.asset_class ||
+              (firstAlloc ? firstAlloc.asset_class : null) ||
+              "mix";
+            const amt = Number(
+              w.amount_eur ?? w.gross_eur ?? w.invested_eur ?? state.weeklyEur
+            );
+            const net = Number(
+              w.net_eur ?? Math.max(0, amt - (w.fee_eur ?? state.fixedFeeEur))
+            );
+            const note =
+              w.rationale ||
+              w.note ||
+              (allocs ? allocs.map((x) => `${x.ticker || x.symbol || x.asset} ${fmtNum(x.weight_pct ?? x.pct ?? 0, 0)}%`).join(" · ") : classLabel(normalizeAssetClass(cls)));
+            return {
+              week: w.week || idx + 1,
+              symbol: sym,
+              assetClass: cls,
+              amountEur: amt,
+              netEur: net,
+              note,
+            };
+          });
+        } else {
+          const fallbackPicks = ["VWCE", "BTC", "EUNA", "IPRP"];
+          weeks = [1, 2, 3, 4].map((n) => ({
+            week: n,
+            symbol: state.mode === "split" ? "MULTI-4" : fallbackPicks[n - 1],
+            assetClass: "multi",
+            amountEur: state.weeklyEur,
+            netEur: Math.max(0, state.weeklyEur - state.fixedFeeEur),
+            note: state.profile,
+          }));
+        }
+
+        $("weeksGrid").innerHTML = weeks
+          .map(
+            (w) => `
+            <div class="week-card">
+              <div class="week-num">
+                <span>SEMANA ${w.week}</span>
+                <span>${escapeHtml(String(w.assetClass).toUpperCase().slice(0, 6))}</span>
+              </div>
+              <div class="week-asset">${escapeHtml(String(w.symbol))}</div>
+              <div class="week-amt">${fmtEur(w.netEur)} <span style="color: var(--text-muted); font-size: 10px;">neto</span></div>
+              <div class="week-note" title="${escapeHtml(w.note)}">${escapeHtml(w.note)}</div>
+            </div>
+          `
+          )
+          .join("");
+
+        renderGrowthChart(plan);
+      }
+
+      function computeProjections(plan) {
+        const horizons = [1, 3, 5, 10];
+        const rawProj = plan.projections || plan.compound_projections || plan.growth_projections;
+        const annualRate =
+          Number(plan.expected_annual_return_pct ?? plan.expected_return_pct ?? (state.profile === "crecimiento" ? 8.2 : state.profile === "conservador" ? 4.4 : 6.5)) / 100;
+        const weeklyNet = Math.max(0, state.weeklyEur - state.fixedFeeEur - state.weeklyEur * state.pctFee);
+
+        if (Array.isArray(rawProj) && rawProj.length >= 2) {
+          return rawProj.map((p) => {
+            const yrs = Number(p.years ?? p.year ?? p.horizon_years ?? 1);
+            const contributed = Number(p.contributed_eur ?? p.principal_eur ?? state.weeklyEur * 52 * yrs);
+            const projected = Number(p.projected_eur ?? p.value_eur ?? p.total_eur ?? contributed);
+            return { years: yrs, contributed, projected };
+          });
+        }
+
+        if (rawProj && typeof rawProj === "object" && !Array.isArray(rawProj)) {
+          const parsed = Object.entries(rawProj)
+            .map(([k, v]) => {
+              const yrs = parseInt(String(k).replace(/\D/g, ""), 10);
+              if (!yrs) return null;
+              const val = typeof v === "object" ? Number(v.projected_eur ?? v.value_eur ?? v.total_eur ?? 0) : Number(v);
+              const contrib = typeof v === "object" ? Number(v.contributed_eur ?? state.weeklyEur * 52 * yrs) : state.weeklyEur * 52 * yrs;
+              return { years: yrs, contributed: contrib, projected: val };
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.years - b.years);
+          if (parsed.length >= 2) return parsed;
+        }
+
+        const rWeek = Math.pow(1 + annualRate, 1 / 52) - 1;
+        return horizons.map((yrs) => {
+          const n = yrs * 52;
+          const contributed = state.weeklyEur * n;
+          const projected =
+            rWeek > 0 ? weeklyNet * ((Math.pow(1 + rWeek, n) - 1) / rWeek) : weeklyNet * n;
+          return { years: yrs, contributed, projected };
+        });
+      }
+
+      function renderGrowthChart(plan) {
+        const svg = $("growthSvg");
+        const pts = computeProjections(plan);
+        const last = pts[pts.length - 1];
+        $("growthSummaryLabel").textContent = last
+          ? `${last.years}A: ${fmtEur(last.projected, 0)} (aportado ${fmtEur(last.contributed, 0)})`
+          : "—";
+
+        const W = 460;
+        const H = 155;
+        const padL = 44;
+        const padR = 16;
+        const padT = 18;
+        const padB = 26;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const maxVal = Math.max(100, ...pts.map((p) => Math.max(p.projected, p.contributed))) * 1.12;
+
+        const barGroupW = innerW / pts.length;
+        const barW = Math.min(26, barGroupW * 0.28);
+
+        let gridLines = "";
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + (innerH * i) / 3;
+          const val = maxVal * (1 - i / 3);
+          gridLines += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${Math.round(val)}€</text>
+          `;
+        }
+
+        let bars = "";
+        pts.forEach((p, idx) => {
+          const cx = padL + barGroupW * (idx + 0.5);
+          const hContrib = (p.contributed / maxVal) * innerH;
+          const hProj = (p.projected / maxVal) * innerH;
+          const yContrib = padT + innerH - hContrib;
+          const yProj = padT + innerH - hProj;
+          bars += `
+            <rect x="${cx - barW - 2}" y="${yContrib}" width="${barW}" height="${hContrib}" rx="2" fill="#334155" />
+            <rect x="${cx + 2}" y="${yProj}" width="${barW}" height="${hProj}" rx="2" fill="#10b981" />
+            <text x="${cx + 2 + barW / 2}" y="${Math.max(11, yProj - 4)}" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">${Math.round(p.projected)}€</text>
+            <text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${p.years}A</text>
+          `;
+        });
+
+        svg.innerHTML = `
+          ${gridLines}
+          ${bars}
+          <rect x="${padL}" y="3" width="8" height="8" rx="1" fill="#334155" />
+          <text x="${padL + 12}" y="10" fill="#94a3b8" font-size="9" font-family="monospace">Aportado</text>
+          <rect x="${padL + 74}" y="3" width="8" height="8" rx="1" fill="#10b981" />
+          <text x="${padL + 86}" y="10" fill="#10b981" font-size="9" font-family="monospace">Valor proyectado</text>
+        `;
+      }
+
+      function renderMacroPanel() {
+        const curve = extractYieldCurve(state.markets);
+        const svg = $("yieldCurveSvg");
+
+        const p10y = curve.find((p) => p.tenor === "10Y");
+        const p3m = curve.find((p) => p.tenor === "3M") || curve[0];
+        const y10 = p10y ? p10y.yieldPct : 2.55;
+        $("curve10yBadge").textContent = `10Y: ${fmtNum(y10, 2)}%`;
+
+        if (curve.length >= 2) {
+          const W = 460;
+          const H = 175;
+          const padL = 42;
+          const padR = 20;
+          const padT = 20;
+          const padB = 28;
+          const innerW = W - padL - padR;
+          const innerH = H - padT - padB;
+
+          const vals = curve.map((c) => c.yieldPct);
+          const minY = Math.max(0, Math.min(...vals) - 0.5);
+          const maxY = Math.max(...vals) + 0.5;
+          const spanY = Math.max(0.5, maxY - minY);
+
+          const coords = curve.map((c, idx) => {
+            const x = padL + (innerW * idx) / (curve.length - 1);
+            const y = padT + innerH - ((c.yieldPct - minY) / spanY) * innerH;
+            return { ...c, x, y };
+          });
+
+          let grid = "";
+          for (let i = 0; i <= 3; i++) {
+            const y = padT + (innerH * i) / 3;
+            const v = maxY - (spanY * i) / 3;
+            grid += `
+              <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+              <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${fmtNum(v, 2)}%</text>
+            `;
+          }
+
+          const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
+          const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${padT + innerH} L ${coords[0].x.toFixed(1)} ${padT + innerH} Z`;
+
+          const dots = coords
+            .map(
+              (c) => `
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#ff9900" stroke="#0a0e14" stroke-width="1.5" />
+              <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" fill="#f1f5f9" font-size="9" font-family="monospace">${fmtNum(c.yieldPct, 2)}%</text>
+              <text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${escapeHtml(c.tenor)}</text>
+            `
+            )
+            .join("");
+
+          svg.innerHTML = `
+            <defs>
+              <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${grid}
+            <path d="${areaPath}" fill="url(#curveGrad)" />
+            <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+            ${dots}
+          `;
+        } else {
+          svg.innerHTML = `<text x="230" y="90" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">Sin datos de curva soberana</text>`;
+        }
+
+        // REIT Yield % - Bond 10Y % spread
+        const reits = state.normalizedAssets.filter((a) => a.assetClass === "reit");
+        const avgReitYield =
+          reits.length > 0
+            ? reits.reduce((acc, r) => acc + r.yieldPct, 0) / reits.length
+            : 4.2;
+        const spread = avgReitYield - y10;
+        const spreadSign = spread >= 0 ? "+" : "";
+        $("reitSpreadVal").textContent = `${spreadSign}${fmtNum(spread, 2)}%`;
+        $("reitSpreadVal").className = `kpi-val mono ${spread >= 0.8 ? "pos" : spread >= 0 ? "flat" : "neg"}`;
+        $("reitSpreadDesc").textContent = `REIT medio ${fmtNum(avgReitYield, 2)}% vs Bono 10Y ${fmtNum(y10, 2)}%. ${
+          spread >= 0.8 ? "Prima inmobiliaria atractiva." : "Prima estrecha frente a renta fija."
+        }`;
+
+        // Slope 10Y - 3M
+        const y3m = p3m ? p3m.yieldPct : y10;
+        const slope = y10 - y3m;
+        const slopeSign = slope >= 0 ? "+" : "";
+        $("curveSlopeVal").textContent = `${slopeSign}${fmtNum(slope, 2)}%`;
+        $("curveSlopeVal").className = `kpi-val mono ${slope >= 0 ? "pos" : "neg"}`;
+        $("curveSlopeDesc").textContent =
+          slope >= 0
+            ? `Curva normal (${p3m ? p3m.tenor : "3M"}: ${fmtNum(y3m, 2)}% -> 10Y: ${fmtNum(y10, 2)}%).`
+            : `Curva invertida (${p3m ? p3m.tenor : "3M"}: ${fmtNum(y3m, 2)}% > 10Y: ${fmtNum(y10, 2)}%).`;
+
+        // FX strip
+        const fxAssets = state.normalizedAssets.filter((a) => a.assetClass === "fx");
+        if (fxAssets.length === 0) {
+          $("fxStrip").innerHTML = `<div class="empty-note" style="width: 100%;">Sin pares FX en snapshot.</div>`;
+        } else {
+          $("fxStrip").innerHTML = fxAssets
+            .map((fx) => {
+              const cls = fx.change24h >= 0 ? "pos" : "neg";
+              const sign = fx.change24h > 0 ? "+" : "";
+              return `
+                <div class="fx-chip">
+                  <span style="color: var(--amber); font-weight: 700;">${escapeHtml(fx.symbol)}</span>
+                  <span>${fmtNum(fx.price, 4)}</span>
+                  <span class="${cls}">${sign}${fmtNum(fx.change24h, 2)}%</span>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      async function runSwarm() {
+        const btn = $("runSwarmBtn");
+        btn.disabled = true;
+        btn.textContent = "Ejecutando 6 Agentes...";
+        $("swarmStatus").textContent = "Analizando mercado y plan 25 €...";
+
+        try {
+          const res = await fetch("/api/agents/briefing", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              weekly_eur: state.weeklyEur,
+              profile: state.profile,
+              mode: state.mode,
+              fixed_fee_eur: state.fixedFeeEur,
+              pct_fee: state.pctFee,
+              live: state.live,
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.briefing = data;
+          renderSwarmPanel(data);
+          $("swarmStatus").textContent = "Briefing actualizado";
+        } catch (err) {
+          $("swarmStatus").textContent = `Error: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Ejecutar Briefing 6 Agentes";
+        }
+      }
+
+      function renderSwarmPanel(data) {
+        const signals = data.signals || data.specialist_signals || data.agents || [];
+        if (!Array.isArray(signals) || signals.length === 0) {
+          $("agentsGrid").innerHTML = `<div class="empty-note" style="grid-column: 1 / -1;">No se recibieron señales de especialistas.</div>`;
+        } else {
+          $("agentsGrid").innerHTML = signals
+            .map((sig) => {
+              const rawStance = String(sig.stance || sig.signal || sig.verdict || "NEUTRAL").toUpperCase();
+              const stanceClass = rawStance.includes("ACUM") || rawStance.includes("BUY")
+                ? "stance-acumular"
+                : rawStance.includes("CAUT") || rawStance.includes("SELL") || rawStance.includes("AVOID")
+                ? "stance-cautela"
+                : "stance-neutral";
+              const rawScore = Number(sig.score ?? sig.confidence ?? 50);
+              const pctScore = rawScore < 0 ? (rawScore + 100) / 2 : (rawScore <= 1 ? rawScore * 100 : (rawScore <= 10 ? rawScore * 10 : (rawScore + 100) / 2));
+              const clampedScore = Math.max(5, Math.min(100, pctScore));
+              const agentName = sig.agent_id || sig.agent_name || sig.agent || sig.role || sig.asset_class || "Especialista";
+              const headline = sig.headline || sig.summary || sig.rationale || sig.thesis || "";
+              const topPick = sig.top_pick || sig.pick || sig.recommended_symbol || "—";
+
+              return `
+                <article class="agent-card">
+                  <div class="agent-top">
+                    <span class="agent-name">${escapeHtml(String(agentName))}</span>
+                    <span class="stance-badge ${stanceClass}">${escapeHtml(rawStance)}</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);" class="mono">
+                    <span>SCORE</span>
+                    <span>${fmtNum(rawScore, rawScore % 1 === 0 ? 0 : 1)}</span>
+                  </div>
+                  <div class="score-bar-bg">
+                    <div class="score-bar-fill" style="width: ${clampedScore}%;"></div>
+                  </div>
+                  <div class="agent-headline">${escapeHtml(String(headline))}</div>
+                  <div class="agent-pick">TOP PICK: ${escapeHtml(String(topPick))}</div>
+                </article>
+              `;
+            })
+            .join("");
+        }
+
+        $("chiefProviderBadge").textContent = String(
+          data.provider_mode || data.model || data.mode || "chief-allocator"
+        );
+        $("chiefAction").textContent =
+          data.recommended_action || "Sin acción recomendada.";
+        $("chiefRisk").textContent =
+          `Nota de riesgo: ${data.risk_note || "Mantener disciplina semanal y vigilar comisiones."}`;
+      }
+
+      function setFilter(filterKey) {
+        state.activeFilter = filterKey;
+        document.querySelectorAll("#assetFilterPills .pill").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-filter") === filterKey);
+        });
+        const cmdMap = {
+          ALL: "ALL",
+          crypto: "CRYPTO",
+          stocks: "STOCKS",
+          fx: "FX",
+          bonds: "BONDS",
+          reit: "REIT",
+        };
+        const activeCmd = cmdMap[filterKey] || "ALL";
+        document.querySelectorAll("#quickButtons .qbtn[data-cmd]").forEach((el) => {
+          const c = el.getAttribute("data-cmd");
+          if (["ALL", "CRYPTO", "STOCKS", "FX", "BONDS", "REIT"].includes(c)) {
+            el.classList.toggle("active", c === activeCmd);
+          }
+        });
+        renderMarketsTable();
+      }
+
+      function executeCommand(rawCmd) {
+        const cmd = String(rawCmd || "").trim().toUpperCase();
+        if (!cmd) return;
+
+        if (cmd === "ALL" || cmd === "TODO") {
+          setFilter("ALL");
+          highlightPanel("panelMarkets");
+          setFeedback("Filtro: TODOS los activos");
+          return;
+        }
+        if (cmd === "CRYPTO" || cmd === "CRIPTO") {
+          setFilter("crypto");
+          highlightPanel("panelMarkets");
+          setFeedback("Filtro: CRIPTO");
+          return;
+        }
+        if (cmd === "STOCKS" || cmd === "ACCIONES" || cmd === "EQUITY") {
+          setFilter("stocks");
+          highlightPanel("panelMarkets");
+          setFeedback("Filtro: ACCIONES / ETFs");
+          return;
+        }
+        if (cmd === "FX" || cmd === "DIVISAS") {
+          setFilter("fx");
+          highlightPanel("panelMarkets");
+          setFeedback("Filtro: DIVISAS EUR");
+          return;
+        }
+        if (cmd === "BONDS" || cmd === "BONOS" || cmd === "ECB") {
+          setFilter("bonds");
+          highlightPanel("panelMacro");
+          setFeedback("Mostrando BONOS y Curva BCE");
+          return;
+        }
+        if (cmd === "REIT" || cmd === "INMOBILIARIO") {
+          setFilter("reit");
+          highlightPanel("panelMacro");
+          setFeedback("Mostrando REIT y Spread vs 10Y");
+          return;
+        }
+        if (cmd.startsWith("DCA")) {
+          const numMatch = cmd.match(/(\d+(?:[.,]\d+)?)/);
+          const amt = numMatch ? parseFloat(numMatch[1].replace(",", ".")) : 25;
+          if (Number.isFinite(amt) && amt >= 1 && amt <= 10000) {
+            updateWeeklyBudget(amt);
+            highlightPanel("panelDca");
+            setFeedback(`Plan semanal actualizado a ${fmtEur(amt)}`);
+          }
+          return;
+        }
+        if (cmd === "AGENTS" || cmd === "AGENTES" || cmd === "BRIEFING" || cmd === "SWARM") {
+          highlightPanel("panelAgents");
+          setFeedback("Ejecutando enjambre de 6 micro-agentes...");
+          runSwarm();
+          return;
+        }
+        if (cmd === "LIVE") {
+          $("liveToggle").checked = true;
+          handleLiveToggle(true);
+          setFeedback("Modo En Vivo activado");
+          return;
+        }
+
+        // Try matching a ticker symbol
+        const found = state.normalizedAssets.find(
+          (a) => a.symbol.toUpperCase() === cmd || a.symbol.toUpperCase().includes(cmd)
+        );
+        if (found) {
+          setFilter("ALL");
+          state.selectedSymbol = found.symbol;
+          renderMarketsTable();
+          renderInspector();
+          highlightPanel("panelMarkets");
+          setFeedback(`Instrumento seleccionado: ${found.symbol}`);
+          return;
+        }
+
+        setFeedback(`Comando no reconocido: "${cmd}". Prueba CRYPTO, STOCKS, FX, BONDS, REIT, DCA 25, AGENTS.`);
+      }
+
+      function updateWeeklyBudget(val) {
+        const clamped = Math.max(1, Math.min(10000, Number(val) || 25));
+        state.weeklyEur = clamped;
+        $("weeklySlider").value = Math.min(200, clamped);
+        $("weeklyInput").value = clamped;
+        $("weeklySliderVal").textContent = fmtEur(clamped);
+        renderInspector();
+        loadDcaPlan();
+      }
+
+      function handleLiveToggle(checked) {
+        state.live = Boolean(checked);
+        $("liveToggleWrap").classList.toggle("is-live", state.live);
+        $("liveToggleLabel").textContent = state.live ? "En vivo (APIs): ON" : "En vivo (APIs): OFF";
+        loadMarkets();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // Wire events
+      $("cmdForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        executeCommand($("cmdInput").value);
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+          e.preventDefault();
+          $("cmdInput").focus();
+          $("cmdInput").select();
+        }
+      });
+
+      document.querySelectorAll("#quickButtons .qbtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cmd = btn.getAttribute("data-cmd");
+          $("cmdInput").value = cmd;
+          executeCommand(cmd);
+        });
+      });
+
+      document.querySelectorAll("#assetFilterPills .pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          setFilter(pill.getAttribute("data-filter"));
+        });
+      });
+
+      $("liveToggle").addEventListener("change", (e) => {
+        handleLiveToggle(e.target.checked);
+      });
+
+      $("weeklySlider").addEventListener("input", (e) => {
+        updateWeeklyBudget(e.target.value);
+      });
+
+      $("weeklyInput").addEventListener("change", (e) => {
+        updateWeeklyBudget(e.target.value);
+      });
+
+      $("profileSelect").addEventListener("change", (e) => {
+        state.profile = e.target.value;
+        loadDcaPlan();
+      });
+
+      document.querySelectorAll("#modeToggle .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mode = btn.getAttribute("data-mode");
+          document.querySelectorAll("#modeToggle .seg-btn").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          loadDcaPlan();
+        });
+      });
+
+      function updateFixedFee(fee) {
+        const val = Math.max(0, Number(fee) || 0);
+        state.fixedFeeEur = val;
+        $("fixedFeeInput").value = val.toFixed(2);
+        document.querySelectorAll(".fee-chip").forEach((c) => {
+          c.classList.toggle("active", Number(c.getAttribute("data-fee")) === val);
+        });
+        renderInspector();
+        loadDcaPlan();
+      }
+
+      document.querySelectorAll(".fee-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          updateFixedFee(chip.getAttribute("data-fee"));
+        });
+      });
+
+      $("fixedFeeInput").addEventListener("change", (e) => {
+        updateFixedFee(e.target.value);
+      });
+
+      $("runSwarmBtn").addEventListener("click", runSwarm);
+
+      // Initial boot
+      async function init() {
+        await loadHealth();
+        await Promise.all([loadMarkets(), loadDcaPlan()]);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
