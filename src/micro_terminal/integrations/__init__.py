@@ -1,5 +1,12 @@
-"""Integraciones externas de análisis técnico y webhooks (TradingView)."""
+"""Integraciones externas de análisis técnico, alertas automáticas y webhooks."""
 
+from micro_terminal.integrations.alerts import (
+    AlertCondition,
+    AlertEvaluationReport,
+    AlertRule,
+    AlertRuleCreate,
+    PriceAlertStore,
+)
 from micro_terminal.integrations.tradingview import (
     TechnicalSummary,
     TradingViewAlert,
@@ -11,10 +18,16 @@ from micro_terminal.integrations.tradingview import (
     compute_ema,
     compute_rsi,
     default_demo_series,
+    resolve_market_info_url,
     resolve_tradingview_url,
 )
 
 __all__ = [
+    "AlertCondition",
+    "AlertEvaluationReport",
+    "AlertRule",
+    "AlertRuleCreate",
+    "PriceAlertStore",
     "TechnicalSummary",
     "TradingViewAlert",
     "TradingViewSignalsBundle",
@@ -25,5 +38,6 @@ __all__ = [
     "compute_ema",
     "compute_rsi",
     "default_demo_series",
+    "resolve_market_info_url",
     "resolve_tradingview_url",
 ]

@@ -6,6 +6,9 @@ install:
 run:
 	uv run micro-terminal --host 127.0.0.1 --port 8000
 
+run-live:
+	uv run micro-terminal --host 127.0.0.1 --port 8000 --live
+
 test:
 	uv run pytest -v
 

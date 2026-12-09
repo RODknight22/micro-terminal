@@ -45,12 +45,12 @@ class ForexConnector:
     def __init__(self, cache: SQLiteQuoteCache | None = None) -> None:
         self.cache = cache
 
-    async def fetch_quotes(self, live: bool = False) -> list[AssetQuote]:
+    async def fetch_quotes(self, live: bool = False, force_refresh: bool = False) -> list[AssetQuote]:
         """Obtiene EUR/USD, EUR/GBP, EUR/CHF, EUR/JPY y EUR/MXN."""
         if not live:
             return _fallback_quotes()
 
-        if self.cache is not None:
+        if self.cache is not None and not force_refresh:
             cached = self.cache.get(CACHE_KEY)
             if isinstance(cached, list) and cached:
                 try:

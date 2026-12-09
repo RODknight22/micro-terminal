@@ -70,6 +70,29 @@ def _fallback_quotes() -> list[AssetQuote]:
     ]
 
 
+_FALLBACK_FX_RATES: dict[str, float] = {
+    "USD": 1.0845,
+    "GBP": 0.8542,
+}
+
+
+def _convert_to_eur(price: float, raw_currency: str, fx_rates: dict[str, float]) -> float | None:
+    """Convierte precios desde EUR, USD, GBP o peniques LSE (GBp/GBX) a EUR."""
+    if raw_currency in {"GBp", "GBX"}:
+        gbp_per_eur = fx_rates.get("GBP", _FALLBACK_FX_RATES["GBP"])
+        return (price / 100.0) / gbp_per_eur if gbp_per_eur > 0 else None
+    ccy = raw_currency.upper()
+    if ccy == "EUR":
+        return price
+    if ccy == "USD":
+        usd_per_eur = fx_rates.get("USD", _FALLBACK_FX_RATES["USD"])
+        return price / usd_per_eur if usd_per_eur > 0 else None
+    if ccy == "GBP":
+        gbp_per_eur = fx_rates.get("GBP", _FALLBACK_FX_RATES["GBP"])
+        return price / gbp_per_eur if gbp_per_eur > 0 else None
+    return None
+
+
 class RealEstateConnector:
     """Conector de REITs y SOCIMIs con rentabilidad por dividendo comparable al Bono 10Y."""
 
@@ -77,24 +100,24 @@ class RealEstateConnector:
         self.cache = cache
 
     async def _fetch_single_yahoo(
-        self, client: httpx.AsyncClient, fallback: AssetQuote
+        self,
+        client: httpx.AsyncClient,
+        fallback: AssetQuote,
+        fx_rates: dict[str, float],
     ) -> AssetQuote:
         try:
             url = YAHOO_CHART_URL.format(symbol=fallback.symbol)
-            resp = await client.get(url, headers={"User-Agent": "micro-terminal/0.1"})
+            resp = await client.get(url, headers={"User-Agent": "micro-terminal/0.4"})
             resp.raise_for_status()
             data = resp.json()
             result = data["chart"]["result"][0]
             meta = result["meta"]
             price = float(meta["regularMarketPrice"])
             prev_close = float(meta.get("chartPreviousClose") or price)
-            currency = str(meta.get("currency", "EUR")).upper()
+            raw_currency = str(meta.get("currency", "EUR"))
 
-            if currency == "USD":
-                price_eur = price * _FALLBACK_EUR_PER_USD
-            elif currency == "EUR":
-                price_eur = price
-            else:
+            price_eur = _convert_to_eur(price, raw_currency, fx_rates)
+            if price_eur is None or price_eur <= 0:
                 return fallback
 
             change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
@@ -109,13 +132,18 @@ class RealEstateConnector:
         except Exception:
             return fallback
 
-    async def fetch_quotes(self, live: bool = False) -> list[AssetQuote]:
+    async def fetch_quotes(
+        self,
+        live: bool = False,
+        force_refresh: bool = False,
+        fx_rates: dict[str, float] | None = None,
+    ) -> list[AssetQuote]:
         """Obtiene IWDP.L, MRL.MC, COL.MC y O en EUR con yield entre 4.0% y 5.8%."""
         fallbacks = _fallback_quotes()
         if not live:
             return fallbacks
 
-        if self.cache is not None:
+        if self.cache is not None and not force_refresh:
             cached = self.cache.get(CACHE_KEY)
             if isinstance(cached, list) and cached:
                 try:
@@ -126,10 +154,11 @@ class RealEstateConnector:
         if httpx is None:
             return fallbacks
 
+        rates = {**_FALLBACK_FX_RATES, **(fx_rates or {})}
         try:
             async with httpx.AsyncClient(timeout=2.5) as client:
                 quotes = await asyncio.gather(
-                    *(self._fetch_single_yahoo(client, fb) for fb in fallbacks)
+                    *(self._fetch_single_yahoo(client, fb, rates) for fb in fallbacks)
                 )
             result = list(quotes)
             if any(q.is_live for q in result) and self.cache is not None:

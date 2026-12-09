@@ -19,8 +19,30 @@ _TV_SYMBOL_MAP: dict[str, str] = {
     "SOL-EUR": "COINBASE:SOLEUR",
     "VWCE.DE": "XETR:VWCE",
     "XEON.DE": "XETR:XEON",
+    "EUNH.DE": "XETR:EUNH",
+    "CSPX.L": "LSE:CSPX",
+    "IWDP.L": "LSE:IWDP",
+    "MEUD.PA": "EURONEXT:MEUD",
+    "ASML.AS": "EURONEXT:ASML",
     "MRL.MC": "BME:MRL",
+    "COL.MC": "BME:COL",
+    "MSFT": "NASDAQ:MSFT",
+    "O": "NYSE:O",
+    "DE10Y": "TVC:DE10Y",
     "EUR/USD": "FX:EURUSD",
+    "EUR/GBP": "FX:EURGBP",
+    "EUR/CHF": "FX:EURCHF",
+    "EUR/JPY": "FX:EURJPY",
+    "EUR/MXN": "FX:EURMXN",
+}
+
+_COINGECKO_SLUG_MAP: dict[str, str] = {
+    "BTC/EUR": "bitcoin",
+    "BTC-EUR": "bitcoin",
+    "ETH/EUR": "ethereum",
+    "ETH-EUR": "ethereum",
+    "SOL/EUR": "solana",
+    "SOL-EUR": "solana",
 }
 
 
@@ -68,6 +90,10 @@ def resolve_tradingview_url(symbol: str) -> str:
         tv_symbol = f"XETR:{clean[:-3]}"
     elif clean.endswith(".MC"):
         tv_symbol = f"BME:{clean[:-3]}"
+    elif clean.endswith(".L"):
+        tv_symbol = f"LSE:{clean[:-2]}"
+    elif clean.endswith(".PA") or clean.endswith(".AS"):
+        tv_symbol = f"EURONEXT:{clean[:-3]}"
     elif clean.endswith("-EUR") or clean.endswith("/EUR"):
         base = clean[:-4]
         tv_symbol = f"COINBASE:{base}EUR"
@@ -76,6 +102,21 @@ def resolve_tradingview_url(symbol: str) -> str:
     else:
         tv_symbol = clean
     return f"https://www.tradingview.com/chart/?symbol={tv_symbol}"
+
+
+def resolve_market_info_url(symbol: str, asset_class: str = "") -> str:
+    """Devuelve una URL pública de ficha de activo (CoinGecko, Yahoo Finance o TradingView)."""
+    clean = symbol.strip().upper()
+    if clean in _COINGECKO_SLUG_MAP:
+        return f"https://www.coingecko.com/en/coins/{_COINGECKO_SLUG_MAP[clean]}"
+    if clean == "DE10Y":
+        return "https://www.tradingview.com/symbols/TVC-DE10Y/"
+    if "/" in clean and (asset_class == "forex" or not clean.endswith("/EUR")):
+        return f"https://finance.yahoo.com/quote/{clean.replace('/', '')}=X"
+    if clean.endswith("-EUR") or clean.endswith("/EUR"):
+        base = clean[:-4].lower()
+        return f"https://www.coingecko.com/en/search?query={base}"
+    return f"https://finance.yahoo.com/quote/{clean}"
 
 
 def compute_ema(prices: list[float], period: int = 12) -> float:
@@ -346,9 +387,25 @@ def default_demo_series() -> dict[str, list[float]]:
     }
 
 
-def build_default_tv_signals() -> list[TechnicalSummary]:
-    """Genera los resúmenes técnicos TradingView por defecto para los 5 activos núcleo."""
-    return [
-        build_tv_technical_summary(symbol, prices)
-        for symbol, prices in default_demo_series().items()
-    ]
+def build_default_tv_signals(
+    price_overrides: dict[str, float] | None = None,
+) -> list[TechnicalSummary]:
+    """Genera los resúmenes técnicos TradingView para los 5 activos núcleo.
+
+    Si se pasan `price_overrides` (precios en vivo), sustituye el último cierre
+    ajustando suavemente la serie para que RSI y Z-Score reflejen el precio real.
+    """
+    overrides = {k.strip().upper(): float(v) for k, v in (price_overrides or {}).items() if v > 0}
+    summaries: list[TechnicalSummary] = []
+    for symbol, prices in default_demo_series().items():
+        series = list(prices)
+        live_price = overrides.get(symbol.upper())
+        if live_price is not None and series and series[-1] > 0:
+            # Escalado suave solo si el precio en vivo difiere mucho de la serie base
+            ratio = live_price / series[-1]
+            if ratio < 0.7 or ratio > 1.3:
+                series = [round(p * ratio, 4) for p in series[:-1]] + [round(live_price, 4)]
+            else:
+                series[-1] = round(live_price, 4)
+        summaries.append(build_tv_technical_summary(symbol, series))
+    return summaries

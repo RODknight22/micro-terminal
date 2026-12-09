@@ -17,6 +17,10 @@ from micro_terminal.connectors import MarketSnapshot, fetch_market_snapshot
 from micro_terminal.connectors.coinbase import CoinbaseConnector, CoinbaseSpreadReport
 from micro_terminal.dca import WeeklyPlan, build_weekly_plan
 from micro_terminal.integrations import (
+    AlertEvaluationReport,
+    AlertRule,
+    AlertRuleCreate,
+    PriceAlertStore,
     TradingViewAlert,
     TradingViewSignalsBundle,
     TradingViewWebhookStore,
@@ -78,10 +82,14 @@ class BacktestRequest(BaseModel):
     """Parámetros de entrada para ejecutar el backtester comparativo DCA."""
 
     asset: str = Field(default="BTC/EUR", min_length=1, max_length=24)
+    symbol: str | None = Field(default=None, min_length=1, max_length=24)
     weekly_eur: float = Field(default=25.0, ge=1.0, le=10000.0)
     weeks: int = Field(default=156, ge=24, le=520)
     fixed_fee_eur: float = Field(default=0.0, ge=0.0)
     pct_fee: float = Field(default=0.002, ge=0.0, le=0.2)
+
+    def resolved_asset(self) -> str:
+        return (self.symbol or self.asset).strip()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -109,14 +117,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "version": __version__,
             "provider_mode": cfg.resolved_provider_mode(),
             "default_weekly_eur": cfg.weekly_eur,
+            "live_default": cfg.live_default,
+            "cache_ttl_sec": cfg.cache_ttl_sec,
         }
 
     @application.get("/api/markets")
-    async def get_markets(live: bool = False) -> MarketSnapshot:
+    async def get_markets(live: bool = False, force_refresh: bool = False) -> MarketSnapshot:
         return await fetch_market_snapshot(
             live=live,
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
+            force_refresh=force_refresh,
         )
 
     @application.post("/api/dca/plan")
@@ -166,10 +177,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.get("/api/tradingview/signals")
     async def get_tradingview_signals(
         limit: int = Query(default=20, ge=1, le=100),
+        live: bool = False,
     ) -> TradingViewSignalsBundle:
         store = TradingViewWebhookStore(cfg.webhooks_db_path)
+        price_overrides = await _build_price_map(live=True) if live else None
         return TradingViewSignalsBundle(
-            summaries=build_default_tv_signals(),
+            summaries=build_default_tv_signals(price_overrides=price_overrides),
             recent_alerts=store.list_recent(limit=limit),
         )
 
@@ -195,6 +208,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         store = TradingViewWebhookStore(cfg.webhooks_db_path)
         return store.list_recent(limit=limit)
 
+    @application.get("/api/alerts")
+    async def list_price_alerts() -> list[AlertRule]:
+        return PriceAlertStore(cfg.alerts_db_path).list_rules()
+
+    @application.post("/api/alerts")
+    async def create_price_alert(payload: AlertRuleCreate) -> AlertRule:
+        try:
+            return PriceAlertStore(cfg.alerts_db_path).create_rule(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.delete("/api/alerts/{rule_id}")
+    async def delete_price_alert(rule_id: int) -> dict[str, object]:
+        deleted = PriceAlertStore(cfg.alerts_db_path).delete_rule(rule_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Regla de alerta no encontrada")
+        return {"deleted": True, "id": rule_id}
+
+    @application.post("/api/alerts/evaluate")
+    async def evaluate_price_alerts(live: bool = False) -> AlertEvaluationReport:
+        snapshot = await fetch_market_snapshot(
+            live=live,
+            cache_db_path=cfg.cache_db_path,
+            ttl_sec=cfg.cache_ttl_sec,
+        )
+        return PriceAlertStore(cfg.alerts_db_path).evaluate_snapshot(snapshot)
+
     @application.post("/api/quant/lab")
     async def compute_quant_lab(payload: QuantLabRequest) -> QuantumLabReport:
         return run_quantum_lab(
@@ -215,7 +255,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def compute_quant_backtest(payload: BacktestRequest) -> DcaBacktestComparison:
         try:
             return run_dca_backtest(
-                asset=payload.asset,
+                asset=payload.resolved_asset(),
                 weekly_eur=payload.weekly_eur,
                 weeks=payload.weeks,
                 fixed_fee_eur=payload.fixed_fee_eur,
@@ -225,8 +265,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @application.get("/api/portfolio")
-    async def get_portfolio_summary() -> PortfolioSummary:
-        price_map = await _build_price_map(live=False)
+    async def get_portfolio_summary(live: bool = False) -> PortfolioSummary:
+        price_map = await _build_price_map(live=live)
         return PortfolioLedger(cfg.portfolio_db_path).summarize(price_map)
 
     @application.post("/api/portfolio/trades")
