@@ -20,6 +20,7 @@ class Settings:
     cache_ttl_sec: int = 300
     cache_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "cache.db"
     webhooks_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "webhooks.db"
+    portfolio_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "portfolio.db"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -50,6 +51,13 @@ class Settings:
             else Path.home() / ".cache" / "micro_terminal" / "webhooks.db"
         )
 
+        portfolio_path_env = os.getenv("MICRO_TERMINAL_PORTFOLIO_DB")
+        portfolio_db_path = (
+            Path(portfolio_path_env)
+            if portfolio_path_env
+            else Path.home() / ".cache" / "micro_terminal" / "portfolio.db"
+        )
+
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or None
 
         return cls(
@@ -63,6 +71,7 @@ class Settings:
             cache_ttl_sec=cache_ttl_sec,
             cache_db_path=cache_db_path,
             webhooks_db_path=webhooks_db_path,
+            portfolio_db_path=portfolio_db_path,
         )
 
     def resolved_provider_mode(self) -> str:
