@@ -232,6 +232,45 @@ class CryptoScoutAgent(BaseMarketAgent):
         '"headline":"...","rationale":"...","top_pick":"BTC/EUR|ETH/EUR|SOL/EUR"}.'
     )
 
+    @staticmethod
+    def _extract_fear_greed(snapshot: Any) -> tuple[int, str, float] | None:
+        fg = _get_field(snapshot, "fear_greed")
+        if fg is None:
+            return None
+        fg_val = _to_float(_get_field(fg, "value"))
+        if fg_val is None:
+            return None
+
+        fg_int = max(0, min(100, int(fg_val)))
+        fg_cls = str(_get_field(fg, "classification_es", "") or "").strip()
+        fg_mult = _to_float(_get_field(fg, "dca_multiplier"))
+
+        if not fg_cls or fg_mult is None:
+            if fg_int <= 24:
+                default_cls, default_mult = "Miedo Extremo", 1.25
+            elif fg_int <= 44:
+                default_cls, default_mult = "Miedo", 1.10
+            elif fg_int <= 55:
+                default_cls, default_mult = "Neutral", 1.00
+            elif fg_int <= 74:
+                default_cls, default_mult = "Codicia", 0.90
+            else:
+                default_cls, default_mult = "Codicia Extrema", 0.75
+            if not fg_cls:
+                fg_cls = default_cls
+            if fg_mult is None:
+                fg_mult = default_mult
+
+        return fg_int, fg_cls, fg_mult
+
+    def build_user_prompt(self, snapshot: Any) -> str:
+        base_prompt = super().build_user_prompt(snapshot)
+        fg_data = self._extract_fear_greed(snapshot)
+        if fg_data is None:
+            return base_prompt
+        fg_int, fg_cls, fg_mult = fg_data
+        return f"{base_prompt} | F&G={fg_int}/100 ({fg_cls}, {fg_mult:.2f}x)"
+
     def build_fallback(self, snapshot: Any) -> dict[str, Any]:
         quotes = _extract_quotes_for_class(snapshot, self.asset_class)
         btc = _find_quote(quotes, "BTC/EUR", "BTC-EUR", "BTC") or (quotes[0] if quotes else None)
@@ -248,48 +287,90 @@ class CryptoScoutAgent(BaseMarketAgent):
         price_txt = f" ({price:,.0f} EUR)" if price is not None else ""
 
         if ref_chg <= -2.5:
-            score = min(85, int(round(45 + abs(ref_chg) * 4)))
-            return {
-                "stance": "ACUMULAR",
-                "score": score,
-                "headline": f"Descuento 24h en {top_pick} ({ref_chg:+.1f}%)",
-                "rationale": (
-                    f"{top_pick}{price_txt} corrige {ref_chg:+.1f}% en 24h; "
-                    "ventana favorable para DCA sin apalancamiento."
-                ),
-                "top_pick": top_pick,
-            }
-        if ref_chg <= -0.5:
-            return {
-                "stance": "ACUMULAR",
-                "score": 30,
-                "headline": f"Retroceso moderado en {top_pick} ({ref_chg:+.1f}%)",
-                "rationale": (
-                    f"Ligera caída de {ref_chg:+.1f}% en {top_pick}{price_txt}; "
-                    "acumulación gradual eficiente."
-                ),
-                "top_pick": top_pick,
-            }
-        if ref_chg >= 6.0:
-            score = max(-75, int(round(-25 - ref_chg * 2)))
-            return {
-                "stance": "CAUTELA",
-                "score": score,
-                "headline": f"Sobreextensión 24h en {top_pick} ({ref_chg:+.1f}%)",
-                "rationale": (
-                    f"Rally rápido de {ref_chg:+.1f}% en {top_pick}{price_txt}; "
-                    "evitar perseguir velas verdes con 25 EUR."
-                ),
-                "top_pick": top_pick,
-            }
-        return {
-            "stance": "NEUTRAL",
-            "score": 10,
-            "headline": f"Rango estable en {top_pick} ({ref_chg:+.1f}%)",
-            "rationale": (
+            base_stance: Stance = "ACUMULAR"
+            base_score = min(85, int(round(45 + abs(ref_chg) * 4)))
+            base_headline = f"Descuento 24h en {top_pick} ({ref_chg:+.1f}%)"
+            base_rationale = (
+                f"{top_pick}{price_txt} corrige {ref_chg:+.1f}% en 24h; "
+                "ventana favorable para DCA sin apalancamiento."
+            )
+        elif ref_chg <= -0.5:
+            base_stance = "ACUMULAR"
+            base_score = 30
+            base_headline = f"Retroceso moderado en {top_pick} ({ref_chg:+.1f}%)"
+            base_rationale = (
+                f"Ligera caída de {ref_chg:+.1f}% en {top_pick}{price_txt}; "
+                "acumulación gradual eficiente."
+            )
+        elif ref_chg >= 6.0:
+            base_stance = "CAUTELA"
+            base_score = max(-75, int(round(-25 - ref_chg * 2)))
+            base_headline = f"Sobreextensión 24h en {top_pick} ({ref_chg:+.1f}%)"
+            base_rationale = (
+                f"Rally rápido de {ref_chg:+.1f}% en {top_pick}{price_txt}; "
+                "evitar perseguir velas verdes con 25 EUR."
+            )
+        else:
+            base_stance = "NEUTRAL"
+            base_score = 10
+            base_headline = f"Rango estable en {top_pick} ({ref_chg:+.1f}%)"
+            base_rationale = (
                 f"Variación 24h contenida ({ref_chg:+.1f}%) en {top_pick}{price_txt}; "
                 "mantener peso objetivo sin urgencia."
-            ),
+            )
+
+        fg_data = self._extract_fear_greed(snapshot)
+        if fg_data is None:
+            return {
+                "stance": base_stance,
+                "score": base_score,
+                "headline": base_headline,
+                "rationale": base_rationale,
+                "top_pick": top_pick,
+            }
+
+        fg_int, fg_cls, fg_mult = fg_data
+        if fg_int <= 24:
+            delta = 25
+            fg_note = f"F&G {fg_int}/100 ({fg_cls}, {fg_mult:.2f}x): acelerar DCA contrarian."
+        elif fg_int <= 44:
+            delta = 15
+            fg_note = f"F&G {fg_int}/100 ({fg_cls}, {fg_mult:.2f}x): acumular con disciplina."
+        elif fg_int <= 55:
+            delta = 0
+            fg_note = f"F&G {fg_int}/100 ({fg_cls}, {fg_mult:.2f}x): DCA estándar."
+        elif fg_int <= 74:
+            delta = -15
+            fg_note = f"F&G {fg_int}/100 ({fg_cls}, {fg_mult:.2f}x): moderar compras."
+        else:
+            delta = -45
+            fg_note = f"F&G {fg_int}/100 ({fg_cls}, {fg_mult:.2f}x): cautela y proteger liquidez."
+
+        new_score = max(-100, min(100, base_score + delta))
+        if delta == 0:
+            new_stance = base_stance
+        elif new_score >= 25:
+            new_stance = "ACUMULAR"
+        elif new_score <= -15:
+            new_stance = "CAUTELA"
+        else:
+            new_stance = "NEUTRAL"
+
+        headline = base_headline
+        if new_stance != base_stance:
+            if new_stance == "ACUMULAR":
+                headline = f"{fg_cls} (F&G {fg_int}): oportunidad DCA en {top_pick}"
+            elif new_stance == "CAUTELA":
+                headline = f"{fg_cls} (F&G {fg_int}) en {top_pick}: frenar FOMO"
+            else:
+                headline = f"{top_pick} ({ref_chg:+.1f}%) moderado por F&G {fg_int}"
+
+        rationale = f"{base_rationale} {fg_note}"
+        return {
+            "stance": new_stance,
+            "score": new_score,
+            "headline": headline,
+            "rationale": rationale,
             "top_pick": top_pick,
         }
 
