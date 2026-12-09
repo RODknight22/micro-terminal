@@ -37,7 +37,17 @@ def test_all_snapshot_symbols_have_valid_tradingview_and_info_urls() -> None:
     assert snapshot.total_count == len(snapshot.quotes)
     assert snapshot.live_count == 0
     assert snapshot.fetched_at != ""
-    assert set(snapshot.feed_status.keys()) == {"crypto", "equities", "forex", "bonds", "real_estate"}
+    assert set(snapshot.feed_status.keys()) == {
+        "crypto",
+        "equities",
+        "forex",
+        "bonds",
+        "real_estate",
+        "sentiment",
+        "macro",
+    }
+    assert snapshot.fear_greed is not None
+    assert snapshot.macro is not None
 
     expected_tv = {
         "BTC/EUR": "https://www.tradingview.com/chart/?symbol=COINBASE:BTCEUR",

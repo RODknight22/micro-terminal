@@ -1473,6 +1473,7 @@
         </select>
         <button type="button" class="qbtn accent-cyan" id="forceRefreshBtn" title="Refrescar datos ahora saltando la caché TTL">↻ Refrescar</button>
         <button type="button" class="qbtn" id="alertsBadgeBtn" title="Ver reglas de alerta automática">🔔 0</button>
+        <button type="button" class="qbtn" id="apiTokenBtn" title="Configurar MICRO_TERMINAL_API_TOKEN (cabecera X-API-Token)">🔑 Token</button>
         <div class="health-badge" id="healthBadge">
           <span class="health-dot" id="healthDot"></span>
           <span id="healthText">conectando...</span>
@@ -1498,6 +1499,7 @@
         <button type="button" class="qbtn" data-cmd="FX">FX</button>
         <button type="button" class="qbtn" data-cmd="BONDS">BONDS</button>
         <button type="button" class="qbtn" data-cmd="REIT">REIT</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="MACRO">MACRO</button>
         <button type="button" class="qbtn accent-cyan" data-cmd="DCA 25">DCA 25</button>
         <button type="button" class="qbtn accent-cyan" data-cmd="AGENTS">AGENTS</button>
         <span class="quick-sep" aria-hidden="true"></span>
@@ -1737,6 +1739,16 @@
 
             <div>
               <div class="ctrl-label" style="margin-bottom: 6px;">
+                <span>Macro BCE &amp; Sentimiento Fear/Greed</span>
+                <span class="mono" id="macroRegimeLabel">BCE SDMX + Alternative.me</span>
+              </div>
+              <div class="fx-strip" id="macroSentimentStrip">
+                <div class="empty-note" style="width: 100%;">Cargando macro BCE &amp; Fear/Greed...</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="ctrl-label" style="margin-bottom: 6px;">
                 <span>Resumen Rápido Divisas EUR</span>
                 <span class="mono">FX MONITOR</span>
               </div>
@@ -1948,7 +1960,10 @@
 
             <div class="swarm-toolbar">
               <button type="button" class="btn-primary" id="runBacktestBtn">Ejecutar Backtest Smart DCA</button>
-              <span class="panel-meta mono" id="backtestStatus">Listo</span>
+              <div class="ctrl-row">
+                <span class="tv-pill neutral mono" id="btSourceBadge">SERIE SINTÉTICA</span>
+                <span class="panel-meta mono" id="backtestStatus">Listo</span>
+              </div>
             </div>
 
             <div class="chart-card">
@@ -2351,12 +2366,86 @@
         quantLab: null,
         backtest: null,
         portfolio: null,
+        macroBundle: null,
+        authRequired: false,
         academy: { lessons: [], real_estate_glossary: [] },
         selectedLessonSlug: "bienes-raices-25eur",
         selectedGlossaryIdx: 0,
       };
 
       const $ = (id) => document.getElementById(id);
+      const TOKEN_STORAGE_KEY = "micro_terminal_api_token";
+
+      function getApiToken() {
+        try {
+          return (localStorage.getItem(TOKEN_STORAGE_KEY) || "").trim();
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function authHeaders(extra = {}) {
+        const headers = { ...extra };
+        const tok = getApiToken();
+        if (tok) {
+          headers["X-API-Token"] = tok;
+        }
+        return headers;
+      }
+
+      function updateTokenBadge() {
+        const btn = $("apiTokenBtn");
+        if (!btn) return;
+        const hasTok = Boolean(getApiToken());
+        if (hasTok) {
+          btn.textContent = "🔑 Token: ON";
+          btn.classList.add("accent-green");
+          btn.classList.remove("accent-cyan");
+        } else if (state.authRequired) {
+          btn.textContent = "🔑 Token Req.";
+          btn.classList.add("accent-cyan");
+          btn.classList.remove("accent-green");
+        } else {
+          btn.textContent = "🔑 Token";
+          btn.classList.remove("accent-green", "accent-cyan");
+        }
+      }
+
+      function promptApiToken() {
+        const current = getApiToken();
+        const input = window.prompt(
+          "Introduce MICRO_TERMINAL_API_TOKEN (déjalo vacío para borrarlo de este navegador):",
+          current
+        );
+        if (input === null) return;
+        const cleaned = input.trim();
+        try {
+          if (cleaned) {
+            localStorage.setItem(TOKEN_STORAGE_KEY, cleaned);
+            setFeedback("Token X-API-Token guardado en este navegador");
+          } else {
+            localStorage.removeItem(TOKEN_STORAGE_KEY);
+            setFeedback("Token X-API-Token eliminado de este navegador");
+          }
+        } catch (_) {}
+        updateTokenBadge();
+      }
+
+      async function extractErrorDetail(res) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const data = await res.json();
+          if (data && typeof data.detail === "string") {
+            msg = data.detail;
+          } else if (data && Array.isArray(data.detail) && data.detail[0] && data.detail[0].msg) {
+            msg = String(data.detail[0].msg);
+          }
+        } catch (_) {}
+        if (res.status === 401 || res.status === 403) {
+          return `${msg} (pulsa 🔑 Token arriba)`;
+        }
+        return msg;
+      }
 
       function escapeHtml(str) {
         return String(str)
@@ -2468,6 +2557,8 @@
           const res = await fetch("/api/health");
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
+          state.authRequired = Boolean(data.auth_required);
+          updateTokenBadge();
           $("healthDot").classList.remove("offline");
           $("healthText").textContent = `${data.provider_mode} · v${data.version}`;
           if (Number.isFinite(Number(data.default_weekly_eur))) {
@@ -3045,6 +3136,82 @@
             })
             .join("");
         }
+        renderMacroSentimentStrip();
+      }
+
+      async function loadMacroBundle(forceRefresh = false) {
+        try {
+          const params = new URLSearchParams({
+            live: state.live ? "true" : "false",
+            force_refresh: forceRefresh ? "true" : "false",
+          });
+          const res = await fetch(`/api/macro?${params.toString()}`);
+          if (!res.ok) return;
+          state.macroBundle = await res.json();
+          renderMacroSentimentStrip();
+        } catch (_) {}
+      }
+
+      function renderMacroSentimentStrip() {
+        const container = $("macroSentimentStrip");
+        if (!container) return;
+        const bundle = state.macroBundle || {};
+        const macro = bundle.macro || (state.markets && state.markets.macro) || null;
+        const fg = bundle.fear_greed || (state.markets && state.markets.fear_greed) || null;
+
+        if (!macro && !fg) {
+          container.innerHTML = `<div class="empty-note" style="width: 100%;">Cargando macro BCE &amp; Fear/Greed...</div>`;
+          return;
+        }
+
+        const chips = [];
+        if (fg) {
+          const fgVal = Number(fg.value ?? 50);
+          const fgMult = Number(fg.dca_multiplier ?? 1.0);
+          const fgCls = fgVal <= 44 ? "pos" : fgVal >= 56 ? "neg" : "flat";
+          chips.push(`
+            <div class="fx-chip" title="${escapeHtml(fg.signal_es || "")}">
+              <span style="color: var(--amber); font-weight: 700;">F&amp;G</span>
+              <span class="${fgCls}">${fmtNum(fgVal, 0)}/100 · ${escapeHtml(fg.classification_es || "Neutral")}</span>
+              <span class="cyan-txt">(${fmtNum(fgMult, 2)}x DCA)</span>
+            </div>
+          `);
+        }
+        if (macro) {
+          const realRate = Number(macro.real_deposit_rate_pct ?? 0);
+          const realCls = realRate >= 0 ? "pos" : "neg";
+          const realSign = realRate >= 0 ? "+" : "";
+          chips.push(`
+            <div class="fx-chip" title="${escapeHtml(macro.regime_es || "")}">
+              <span style="color: var(--cyan); font-weight: 700;">HICP YoY</span>
+              <span>${fmtNum(macro.hicp_yoy_pct, 2)}%</span>
+            </div>
+            <div class="fx-chip">
+              <span style="color: var(--cyan); font-weight: 700;">BCE Dep.</span>
+              <span>${fmtNum(macro.ecb_deposit_rate_pct, 2)}%</span>
+            </div>
+            <div class="fx-chip">
+              <span style="color: var(--cyan); font-weight: 700;">Tipo Real</span>
+              <span class="${realCls}">${realSign}${fmtNum(realRate, 2)}%</span>
+            </div>
+            <div class="fx-chip">
+              <span style="color: var(--cyan); font-weight: 700;">Euríbor 12M</span>
+              <span>${fmtNum(macro.euribor_12m_pct, 2)}%</span>
+            </div>
+          `);
+          if (macro.fed_funds_pct !== null && macro.fed_funds_pct !== undefined) {
+            chips.push(`
+              <div class="fx-chip">
+                <span style="color: var(--amber); font-weight: 700;">Fed Funds</span>
+                <span>${fmtNum(macro.fed_funds_pct, 2)}%</span>
+              </div>
+            `);
+          }
+        }
+        container.innerHTML = chips.join("");
+        if ($("macroRegimeLabel") && macro && macro.regime_es) {
+          $("macroRegimeLabel").textContent = macro.regime_es;
+        }
       }
 
       /* ------------------------------------------------------------------ */
@@ -3327,7 +3494,7 @@
         const weeks = Number($("btWeeksSelect").value) || 156;
         const btn = $("runBacktestBtn");
         btn.disabled = true;
-        $("backtestStatus").textContent = `Simulando ${symbol} (${weeks} sem)...`;
+        $("backtestStatus").textContent = `Simulando ${symbol} (${weeks} sem${state.live ? " · velas live" : ""})...`;
 
         try {
           const res = await fetch("/api/quant/backtest", {
@@ -3339,16 +3506,18 @@
               weekly_eur: state.weeklyEur,
               fixed_fee_eur: state.fixedFeeEur,
               pct_fee: state.pctFee,
+              live: state.live,
             }),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           const data = await res.json();
           state.backtest = data;
           renderBacktest(data, symbol, weeks);
-          $("backtestStatus").textContent = `${symbol} · ${weeks} sem OK`;
+          const effWeeks = Number(data.weeks || weeks);
+          $("backtestStatus").textContent = `${symbol} · ${effWeeks} sem OK`;
         } catch (err) {
           $("backtestStatus").textContent = `Error: ${err.message}`;
-          $("backtestSvg").innerHTML = `<text x="230" y="95" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">Endpoint /api/quant/backtest no disponible (${escapeHtml(err.message)})</text>`;
+          $("backtestSvg").innerHTML = `<text x="230" y="95" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">Backtest no disponible (${escapeHtml(err.message)})</text>`;
         } finally {
           btn.disabled = false;
         }
@@ -3413,6 +3582,16 @@
             (data.quant_dca && data.quant_dca.sharpe_ratio) ??
             0
         );
+
+        const srcBadge = $("btSourceBadge");
+        if (srcBadge) {
+          const priceSrc = String(data.price_source || "synthetic-gbm");
+          const isReal = Boolean(data.is_live_history) || priceSrc.includes("sqlite-stale");
+          srcBadge.textContent = isReal
+            ? `VELAS REALES (${priceSrc})`
+            : `SERIE SINTÉTICA (${priceSrc})`;
+          srcBadge.className = `tv-pill mono ${data.is_live_history ? "buy" : "neutral"}`;
+        }
 
         $("btOutperfVal").textContent = `${outperf >= 0 ? "+" : ""}${fmtEur(outperf)}`;
         $("btOutperfVal").className = `kpi-val ${outperf >= 0 ? "pos" : "neg"}`;
@@ -3591,7 +3770,7 @@
         try {
           const res = await fetch("/api/webhooks/tradingview", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({
               symbol: sym,
               action: "BUY",
@@ -3601,7 +3780,7 @@
               note: `Alerta simulada desde UI (${sym} listo para tramo 25 €)`,
             }),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           await loadTvSignals();
           setFeedback(`Webhook TradingView guardado en SQLite (${sym})`);
         } catch (err) {
@@ -3775,17 +3954,10 @@
         try {
           const res = await fetch("/api/portfolio/trades", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(payload),
           });
-          if (!res.ok) {
-            let errDetail = `HTTP ${res.status}`;
-            try {
-              const errBody = await res.json();
-              if (errBody && errBody.detail) errDetail = String(errBody.detail);
-            } catch (_) {}
-            throw new Error(errDetail);
-          }
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           $("tradeFeedback").textContent = `Compra de ${fmtEur(payload.amount_eur)} en ${payload.symbol} guardada ✓`;
           await loadPortfolio();
           if (state.usePortfolioHoldings) {
@@ -3804,8 +3976,9 @@
         try {
           const res = await fetch(`/api/portfolio/trades/${encodeURIComponent(tradeId)}`, {
             method: "DELETE",
+            headers: authHeaders(),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           $("tradeFeedback").textContent = `Operación #${tradeId} eliminada`;
           await loadPortfolio();
           if (state.usePortfolioHoldings) {
@@ -3972,6 +4145,14 @@
           setFilter("fx");
           highlightPanel("panelMarkets");
           setFeedback("Filtro: DIVISAS EUR");
+          return;
+        }
+        if (cmd === "MACRO" || cmd === "SENTIMENT" || cmd === "FEAR" || cmd === "HICP") {
+          setView("terminal");
+          setQuickButtonActive("MACRO");
+          highlightPanel("panelMacro");
+          setFeedback("Vista TERMINAL · Macro BCE & Fear/Greed Index");
+          loadMacroBundle(false);
           return;
         }
         if (cmd === "BONDS" || cmd === "BONOS" || cmd === "ECB") {
@@ -4152,12 +4333,24 @@
         });
       }
 
+      async function loadPriceAlerts() {
+        try {
+          const res = await fetch("/api/alerts");
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
+          const rules = await res.json();
+          renderPriceAlerts(rules || []);
+        } catch (err) {
+          $("alertsMeta").textContent = `Error alertas: ${err.message}`;
+        }
+      }
+
       async function evaluateAlerts() {
         try {
           const res = await fetch(`/api/alerts/evaluate?live=${state.live ? "true" : "false"}`, {
             method: "POST",
+            headers: authHeaders(),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           const report = await res.json();
           renderPriceAlerts(report.rules || []);
         } catch (err) {
@@ -4178,10 +4371,10 @@
           };
           const res = await fetch("/api/alerts", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(payload),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
           $("alNote").value = "";
           await evaluateAlerts();
           setFeedback(`Alerta creada para ${payload.symbol}`);
@@ -4195,9 +4388,12 @@
       async function deletePriceAlert(ruleId) {
         if (!ruleId) return;
         try {
-          const res = await fetch(`/api/alerts/${encodeURIComponent(ruleId)}`, { method: "DELETE" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          await evaluateAlerts();
+          const res = await fetch(`/api/alerts/${encodeURIComponent(ruleId)}`, {
+            method: "DELETE",
+            headers: authHeaders(),
+          });
+          if (!res.ok) throw new Error(await extractErrorDetail(res));
+          await loadPriceAlerts();
           setFeedback(`Alerta #${ruleId} eliminada`);
         } catch (err) {
           setFeedback(`Error eliminando alerta: ${err.message}`);
@@ -4206,10 +4402,15 @@
 
       function refreshAllLiveData(forceRefresh = false) {
         loadMarkets(forceRefresh);
+        loadMacroBundle(forceRefresh);
         loadCoinbaseSpread();
         loadTvSignals();
         loadPortfolio();
-        evaluateAlerts();
+        if (!state.authRequired || getApiToken()) {
+          evaluateAlerts();
+        } else {
+          loadPriceAlerts();
+        }
       }
 
       function configureAutoRefresh(seconds) {
@@ -4328,6 +4529,10 @@
         executeCommand("ALERTS");
       });
 
+      if ($("apiTokenBtn")) {
+        $("apiTokenBtn").addEventListener("click", promptApiToken);
+      }
+
       $("weeklySlider").addEventListener("input", (e) => {
         updateWeeklyBudget(e.target.value);
       });
@@ -4408,8 +4613,10 @@
       /* Non-blocking Initialization                                        */
       /* ------------------------------------------------------------------ */
       function init() {
+        updateTokenBadge();
         loadHealth();
         loadMarkets();
+        loadMacroBundle();
         loadDcaPlan();
         loadTvSignals();
         loadCoinbaseSpread();
@@ -4417,7 +4624,7 @@
         runBacktest();
         loadPortfolio();
         loadAcademy();
-        evaluateAlerts();
+        loadPriceAlerts();
       }
 
       init();

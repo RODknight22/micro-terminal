@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field
@@ -60,8 +61,11 @@ def _to_float(value: Any, default: float | None = None) -> float | None:
     if value is None or isinstance(value, bool):
         return default
     try:
-        return float(value)
-    except (TypeError, ValueError):
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            return default
+        return numeric
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
@@ -159,8 +163,11 @@ def _format_quotes_compact(quotes: list[Any], limit: int = 4) -> str:
 
 def _clamp_score(value: Any, fallback: int) -> int:
     try:
-        parsed = int(round(float(value)))
-    except (TypeError, ValueError):
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            return fallback
+        parsed = int(round(numeric))
+    except (TypeError, ValueError, OverflowError):
         return fallback
     return max(-100, min(100, parsed))
 
@@ -518,45 +525,74 @@ class FixedIncomeAgent(BaseMarketAgent):
         '"headline":"...","rationale":"...","top_pick":"XEON.DE|EUNH.DE"}.'
     )
 
+    @staticmethod
+    def _extract_macro_context(snapshot: Any) -> tuple[float, float] | None:
+        macro = _get_field(snapshot, "macro")
+        if macro is None:
+            return None
+        hicp = _to_float(_get_field(macro, "hicp_yoy_pct"))
+        real_dep = _to_float(_get_field(macro, "real_deposit_rate_pct"))
+        if hicp is None or real_dep is None:
+            return None
+        return hicp, real_dep
+
     def _extract_curve_metrics(
         self, snapshot: Any, quotes: list[Any]
     ) -> tuple[float | None, float | None, float, float | None]:
-        y2 = _to_float(
-            _get_field(snapshot, "bond_2y_pct")
-            or _get_field(snapshot, "yield_2y_pct")
-            or _get_field(snapshot, "eur_2y_yield_pct")
+        def _first_float(*vals: float | None) -> float | None:
+            for v in vals:
+                if v is not None:
+                    return v
+            return None
+
+        y2 = _first_float(
+            _to_float(_get_field(snapshot, "bond_2y_pct")),
+            _to_float(_get_field(snapshot, "yield_2y_pct")),
+            _to_float(_get_field(snapshot, "eur_2y_yield_pct")),
         )
-        y10 = _to_float(
-            _get_field(snapshot, "bond_10y_pct")
-            or _get_field(snapshot, "bond_10y_yield_pct")
-            or _get_field(snapshot, "yield_10y_pct")
-            or _get_field(snapshot, "eur_10y_yield_pct")
+        y10 = _first_float(
+            _to_float(_get_field(snapshot, "bond_10y_pct")),
+            _to_float(_get_field(snapshot, "bond_10y_yield_pct")),
+            _to_float(_get_field(snapshot, "yield_10y_pct")),
+            _to_float(_get_field(snapshot, "eur_10y_yield_pct")),
         )
 
-        curve_obj = _get_field(snapshot, "yield_curve") or _get_field(snapshot, "macro")
+        curve_obj = _get_field(snapshot, "yield_curve")
         if isinstance(curve_obj, (list, tuple)):
             for pt in curve_obj:
                 mat = str(_get_field(pt, "maturity") or _get_field(pt, "tenor") or "").strip().upper()
-                val = _to_float(_get_field(pt, "yield_pct") or _get_field(pt, "rate_pct"))
+                val = _first_float(
+                    _to_float(_get_field(pt, "yield_pct")),
+                    _to_float(_get_field(pt, "rate_pct")),
+                )
                 if mat == "2Y" and y2 is None:
                     y2 = val
                 elif mat == "10Y" and y10 is None:
                     y10 = val
-        if y2 is None:
-            y2 = _to_float(_get_field(curve_obj, "y2") or _get_field(curve_obj, "2Y"))
-        if y10 is None:
-            y10 = _to_float(_get_field(curve_obj, "y10") or _get_field(curve_obj, "10Y"))
+        elif curve_obj is not None:
+            if y2 is None:
+                y2 = _first_float(
+                    _to_float(_get_field(curve_obj, "y2")),
+                    _to_float(_get_field(curve_obj, "2Y")),
+                )
+            if y10 is None:
+                y10 = _first_float(
+                    _to_float(_get_field(curve_obj, "y10")),
+                    _to_float(_get_field(curve_obj, "10Y")),
+                )
 
         if y2 is None:
             q2 = _find_quote(quotes, "DE2Y", "EU2Y", "ECB_2Y", "2Y")
-            y2 = _quote_yield_pct(q2) or _quote_price(q2)
+            if q2 is not None:
+                y2 = _first_float(_quote_yield_pct(q2), _quote_price(q2))
         if y10 is None:
             q10 = _find_quote(quotes, "DE10Y", "EU10Y", "ECB_10Y", "10Y")
-            y10 = _quote_yield_pct(q10) or _quote_price(q10)
+            if q10 is not None:
+                y10 = _first_float(_quote_yield_pct(q10), _quote_price(q10))
 
-        explicit_slope = _to_float(
-            _get_field(snapshot, "curve_slope_2y_10y_pct")
-            or _get_field(snapshot, "yield_curve_slope_pct")
+        explicit_slope = _first_float(
+            _to_float(_get_field(snapshot, "curve_slope_2y_10y_pct")),
+            _to_float(_get_field(snapshot, "yield_curve_slope_pct")),
         )
         if y2 is not None and y10 is not None:
             slope = y10 - y2
@@ -575,15 +611,27 @@ class FixedIncomeAgent(BaseMarketAgent):
         y2_txt = f"{y2:.2f}%" if y2 is not None else "n/d"
         y10_txt = f"{y10:.2f}%" if y10 is not None else "n/d"
         xeon_txt = f"{xeon_yield:.2f}%" if xeon_yield is not None else "n/d"
+        macro_ctx = self._extract_macro_context(snapshot)
+        macro_txt = (
+            f" | HICP={macro_ctx[0]:.2f}%, TipoReal={macro_ctx[1]:+.2f}%"
+            if macro_ctx is not None
+            else ""
+        )
         return (
             f"Clase=bonds | 2Y={y2_txt}, 10Y={y10_txt}, pendiente={slope:+.2f}%, "
-            f"XEON_yield={xeon_txt} | {_format_quotes_compact(quotes)}"
+            f"XEON_yield={xeon_txt}{macro_txt} | {_format_quotes_compact(quotes)}"
         )
 
     def build_fallback(self, snapshot: Any) -> dict[str, Any]:
         quotes = _extract_quotes_for_class(snapshot, self.asset_class)
         y2, y10, slope, xeon_yield = self._extract_curve_metrics(snapshot, quotes)
         xeon_txt = f" (TIR ~{xeon_yield:.2f}%)" if xeon_yield is not None else ""
+        macro_ctx = self._extract_macro_context(snapshot)
+        macro_note = (
+            f" BCE tipo real neto: {macro_ctx[1]:+.2f}% (HICP {macro_ctx[0]:.2f}%)."
+            if macro_ctx is not None
+            else ""
+        )
 
         if slope < 0.0:
             return {
@@ -592,7 +640,7 @@ class FixedIncomeAgent(BaseMarketAgent):
                 "headline": f"Curva invertida ({slope:+.2f}%): liquidez en XEON.DE",
                 "rationale": (
                     f"El tramo corto supera al 10Y (pendiente {slope:+.2f}%); "
-                    f"XEON.DE{xeon_txt} captura rentabilidad sin riesgo de duración."
+                    f"XEON.DE{xeon_txt} captura rentabilidad sin riesgo de duración.{macro_note}"
                 ),
                 "top_pick": "XEON.DE",
             }
@@ -603,7 +651,7 @@ class FixedIncomeAgent(BaseMarketAgent):
                 "headline": f"Curva positiva ({slope:+.2f}%): valor en EUNH.DE",
                 "rationale": (
                     f"Pendiente 2Y-10Y saludable ({slope:+.2f}%); "
-                    "bonos soberanos Eurozona (EUNH.DE) compensan la duración frente a XEON.DE."
+                    f"bonos soberanos Eurozona (EUNH.DE) compensan la duración frente a XEON.DE.{macro_note}"
                 ),
                 "top_pick": "EUNH.DE",
             }
@@ -613,7 +661,7 @@ class FixedIncomeAgent(BaseMarketAgent):
             "headline": f"Curva plana ({slope:+.2f}%): colchón en XEON.DE",
             "rationale": (
                 f"Diferencial 2Y-10Y moderado ({slope:+.2f}%); "
-                f"XEON.DE{xeon_txt} sirve como reserva remunerada estable."
+                f"XEON.DE{xeon_txt} sirve como reserva remunerada estable.{macro_note}"
             ),
             "top_pick": "XEON.DE",
         }

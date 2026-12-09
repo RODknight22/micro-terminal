@@ -283,14 +283,14 @@ def _validate_backtest_params(
     fixed_fee_eur: float,
     pct_fee: float,
 ) -> None:
-    if weekly_eur <= 0.0:
-        raise ValueError("weekly_eur debe ser mayor que 0.")
+    if not math.isfinite(weekly_eur) or weekly_eur <= 0.0:
+        raise ValueError("weekly_eur debe ser finito y mayor que 0.")
     if weeks <= 0:
         raise ValueError("weeks debe ser un entero positivo.")
-    if fixed_fee_eur < 0.0:
-        raise ValueError("fixed_fee_eur no puede ser negativo.")
-    if not 0.0 <= pct_fee < 1.0:
-        raise ValueError("pct_fee debe estar en el rango [0.0, 1.0).")
+    if not math.isfinite(fixed_fee_eur) or fixed_fee_eur < 0.0:
+        raise ValueError("fixed_fee_eur debe ser finito y no negativo.")
+    if not math.isfinite(pct_fee) or not 0.0 <= pct_fee < 1.0:
+        raise ValueError("pct_fee debe ser finito y estar en [0.0, 1.0).")
     if fixed_fee_eur + weekly_eur * pct_fee >= weekly_eur:
         raise ValueError(
             "La comisión por operación (fixed_fee_eur + weekly_eur * pct_fee) "
@@ -327,8 +327,8 @@ def run_dca_backtest(
                 f"La lista prices debe tener al menos {weeks} precios (recibidos: {len(prices)})."
             )
         series = [float(p) for p in prices[:weeks]]
-        if any(p <= 0.0 for p in series):
-            raise ValueError("Todos los precios de la serie deben ser mayores que 0.")
+        if any((not math.isfinite(p)) or p <= 0.0 for p in series):
+            raise ValueError("Todos los precios de la serie deben ser finitos y mayores que 0.")
     else:
         series = generate_weekly_price_series(asset=asset, weeks=weeks, seed=seed)
 

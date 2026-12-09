@@ -6,6 +6,7 @@ import asyncio
 import hmac
 import math
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -18,7 +19,18 @@ from micro_terminal import __version__
 from micro_terminal.academy import AcademyCatalog, get_academy_catalog
 from micro_terminal.agents import SwarmBriefing, run_swarm_briefing
 from micro_terminal.config import Settings
-from micro_terminal.connectors import MarketSnapshot, fetch_market_snapshot
+from micro_terminal.connectors import (
+    FearGreedReading,
+    HistoricalCandlesConnector,
+    HistoricalSeries,
+    MacroConnector,
+    MacroSnapshot,
+    MarketSnapshot,
+    SQLiteCandleStore,
+    SQLiteQuoteCache,
+    SentimentConnector,
+    fetch_market_snapshot,
+)
 from micro_terminal.connectors.coinbase import CoinbaseConnector, CoinbaseSpreadReport
 from micro_terminal.dca import WeeklyPlan, build_weekly_plan
 from micro_terminal.integrations import (
@@ -33,7 +45,10 @@ from micro_terminal.integrations import (
 )
 from micro_terminal.portfolio import PortfolioLedger, PortfolioSummary, TradeCreate, TradeRecord
 from micro_terminal.quant import QuantumLabReport, run_quantum_lab
-from micro_terminal.quant.backtest import DcaBacktestComparison, run_dca_backtest
+from micro_terminal.quant.backtest import (
+    DcaBacktestComparison,
+    run_dca_backtest_with_history,
+)
 
 _UI_INDEX_PATH = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 _SQLITE_MAX_INT64 = 9_223_372_036_854_775_807
@@ -120,6 +135,7 @@ class BacktestRequest(BaseModel):
     weeks: int = Field(default=156, ge=24, le=520)
     fixed_fee_eur: float = Field(default=0.0, ge=0.0, le=10000.0, allow_inf_nan=False)
     pct_fee: float = Field(default=0.002, ge=0.0, le=0.2, allow_inf_nan=False)
+    live: bool = False
 
     @model_validator(mode="after")
     def _validate_asset_symbol(self) -> BacktestRequest:
@@ -130,6 +146,14 @@ class BacktestRequest(BaseModel):
 
     def resolved_asset(self) -> str:
         return (self.symbol or self.asset).strip()
+
+
+class MacroBundleResponse(BaseModel):
+    """Respuesta combinada de indicadores macro BCE (+ FRED opcional) y Fear & Greed Index."""
+
+    macro: MacroSnapshot
+    fear_greed: FearGreedReading
+    fetched_at: str
 
 
 def _is_loopback_host(host: str | None) -> bool:
@@ -258,6 +282,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
             force_refresh=force_refresh,
+            fred_api_key=cfg.fred_api_key,
         )
 
     @application.post("/api/dca/plan")
@@ -287,6 +312,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             live=payload.live,
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
+            fred_api_key=cfg.fred_api_key,
         )
         holdings = payload.current_holdings
         if payload.use_portfolio_holdings and holdings is None:
@@ -328,9 +354,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         except sqlite3.Error:
             recent_alerts = []
-        price_overrides = await _build_price_map(live=True) if live else None
+        price_overrides: dict[str, float] | None = None
+        series_overrides: dict[str, list[float]] | None = None
+        if live:
+            tv_symbols = ("BTC/EUR", "VWCE.DE", "MRL.MC", "EUR/USD", "XEON.DE")
+            candle_store = SQLiteCandleStore(
+                db_path=cfg.candles_db_path,
+                ttl_sec=max(300, cfg.cache_ttl_sec),
+            )
+            candles_conn = HistoricalCandlesConnector(store=candle_store)
+            price_map_task = _build_price_map(live=True)
+            candles_tasks = [
+                candles_conn.fetch_series(symbol=sym, interval="1d", limit=35, live=True)
+                for sym in tv_symbols
+            ]
+            gathered = await asyncio.gather(price_map_task, *candles_tasks)
+            price_overrides = gathered[0]
+            series_overrides = {
+                sym: s.closes()
+                for sym, s in zip(tv_symbols, gathered[1:])
+                if (s.is_live or s.source == "sqlite-stale-cache") and len(s.candles) >= 15
+            }
         return TradingViewSignalsBundle(
-            summaries=build_default_tv_signals(price_overrides=price_overrides),
+            summaries=build_default_tv_signals(
+                price_overrides=price_overrides,
+                series_overrides=series_overrides,
+            ),
             recent_alerts=recent_alerts,
         )
 
@@ -426,6 +475,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             live=live,
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
+            fred_api_key=cfg.fred_api_key,
         )
         try:
             return await asyncio.to_thread(
@@ -456,16 +506,61 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @application.get("/api/macro")
+    async def get_macro_and_sentiment(
+        live: bool = False,
+        force_refresh: bool = False,
+    ) -> MacroBundleResponse:
+        cache = SQLiteQuoteCache(db_path=cfg.cache_db_path, ttl_sec=cfg.cache_ttl_sec)
+        macro_res, fg_res = await asyncio.gather(
+            MacroConnector(cache=cache, fred_api_key=cfg.fred_api_key).fetch_macro(
+                live=live, force_refresh=force_refresh
+            ),
+            SentimentConnector(cache=cache).fetch_fear_greed(
+                live=live, force_refresh=force_refresh
+            ),
+        )
+        return MacroBundleResponse(
+            macro=macro_res,
+            fear_greed=fg_res,
+            fetched_at=datetime.now(UTC).isoformat(),
+        )
+
+    @application.get("/api/history/{symbol:path}")
+    async def get_historical_candles(
+        symbol: str,
+        interval: Literal["1d", "1wk"] = "1wk",
+        limit: int = Query(default=156, ge=5, le=520),
+        live: bool = False,
+        force_refresh: bool = False,
+    ) -> HistoricalSeries:
+        clean_symbol = symbol.strip().upper()
+        if not clean_symbol or len(clean_symbol) > 40 or any(ord(ch) < 32 for ch in clean_symbol):
+            raise HTTPException(status_code=400, detail="symbol inválido o vacío.")
+        store = SQLiteCandleStore(
+            db_path=cfg.candles_db_path,
+            ttl_sec=max(300, cfg.cache_ttl_sec),
+        )
+        connector = HistoricalCandlesConnector(store=store)
+        return await connector.fetch_series(
+            symbol=clean_symbol,
+            interval=interval,
+            limit=limit,
+            live=live,
+            force_refresh=force_refresh,
+        )
+
     @application.post("/api/quant/backtest")
     async def compute_quant_backtest(payload: BacktestRequest) -> DcaBacktestComparison:
         try:
-            return await asyncio.to_thread(
-                run_dca_backtest,
+            return await run_dca_backtest_with_history(
                 asset=payload.resolved_asset(),
                 weekly_eur=payload.weekly_eur,
                 weeks=payload.weeks,
                 fixed_fee_eur=payload.fixed_fee_eur,
                 pct_fee=payload.pct_fee,
+                live=payload.live,
+                candles_db_path=cfg.candles_db_path,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
