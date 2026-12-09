@@ -15,6 +15,7 @@ def _client(tmp_path: Path | None = None) -> TestClient:
         settings = Settings(
             cache_db_path=tmp_path / "cache.db",
             webhooks_db_path=tmp_path / "webhooks.db",
+            portfolio_db_path=tmp_path / "portfolio.db",
         )
         return TestClient(create_app(settings=settings))
     return TestClient(create_app())
@@ -26,7 +27,7 @@ def test_health_endpoint() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "ok"
-    assert payload["version"] == "0.2.0"
+    assert payload["version"] == "0.3.0"
     assert payload["default_weekly_eur"] == 25.0
     assert "provider_mode" in payload
 
@@ -158,3 +159,72 @@ def test_academy_lessons_endpoint() -> None:
     payload = response.json()
     assert len(payload["lessons"]) == 4
     assert len(payload["real_estate_glossary"]) >= 5
+
+
+def test_portfolio_crud_csv_and_dca_integration(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+
+    # Registrar 100 EUR en equities (VWCE.DE) para forzar rotación hacia otro bloque
+    post_resp = client.post(
+        "/api/portfolio/trades",
+        json={
+            "symbol": "VWCE.DE",
+            "asset_class": "equities",
+            "amount_eur": 100.0,
+            "price_eur": 125.0,
+            "fee_eur": 0.2,
+            "broker": "Trade Republic",
+            "notes": "Compra inicial",
+        },
+    )
+    assert post_resp.status_code == 200
+    trade = post_resp.json()
+    assert trade["id"] == 1
+    assert trade["units"] > 0
+
+    summary_resp = client.get("/api/portfolio")
+    assert summary_resp.status_code == 200
+    summary = summary_resp.json()
+    assert summary["trades_count"] == 1
+    assert summary["holdings_by_class"]["equities"] > 0
+
+    # El plan DCA leyendo la cartera real NO debe elegir equities (ya está al 100%)
+    dca_resp = client.post(
+        "/api/dca/plan",
+        json={
+            "weekly_eur": 25.0,
+            "profile": "equilibrado",
+            "mode": "rotation",
+            "use_portfolio_holdings": True,
+        },
+    )
+    assert dca_resp.status_code == 200
+    assert dca_resp.json()["allocations"][0]["asset_class"] != "equities"
+
+    csv_resp = client.get("/api/portfolio/export.csv")
+    assert csv_resp.status_code == 200
+    assert "VWCE.DE" in csv_resp.text
+
+    del_resp = client.delete(f"/api/portfolio/trades/{trade['id']}")
+    assert del_resp.status_code == 200
+    assert del_resp.json()["deleted"] is True
+
+
+def test_quant_backtest_endpoint() -> None:
+    client = _client()
+    response = client.post(
+        "/api/quant/backtest",
+        json={
+            "asset": "BTC/EUR",
+            "weekly_eur": 25.0,
+            "weeks": 156,
+            "fixed_fee_eur": 0.0,
+            "pct_fee": 0.002,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["asset"] == "BTC/EUR"
+    assert payload["standard"]["total_contributed_eur"] == 3900.0
+    assert payload["quant_zscore"]["total_contributed_eur"] == 3900.0
+    assert len(payload["equity_curve"]) == 156
