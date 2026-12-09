@@ -3,26 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Terminal financiera personal estilo Bloomberg optimizada para DCA de 25 €/semana, análisis macro BCE, laboratorio cuantitativo y cartera SQLite." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1420'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='800' font-size='14' fill='%23f59e0b'%3EMT%3C/text%3E%3C/svg%3E" />
   <title>MICRO-TERMINAL v0.4.0 // 25 EUR/SEM</title>
   <style>
     :root {
-      --bg-root: #0a0e14;
-      --bg-panel: #111827;
-      --bg-panel-alt: #0f172a;
-      --bg-elevated: #162032;
-      --border: #1f2937;
-      --border-bright: #334155;
-      --amber: #ff9900;
-      --amber-soft: rgba(255, 153, 0, 0.14);
+      --bg-root: #070a10;
+      --bg-panel: #0e1420;
+      --bg-panel-alt: #0a0f18;
+      --bg-elevated: #141d2e;
+      --border: rgba(148, 163, 184, 0.13);
+      --border-bright: rgba(148, 163, 184, 0.24);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.13);
       --cyan: #38bdf8;
-      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --cyan-soft: rgba(56, 189, 248, 0.12);
       --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.14);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.15);
+      --green-soft: rgba(16, 185, 129, 0.13);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
+      --radius-panel: 10px;
+      --radius-card: 7px;
+      --radius-ctrl: 6px;
       --font-mono: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -31,25 +36,60 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.38);
     }
 
     html, body {
       background-color: var(--bg-root);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 18% -8%, rgba(56, 189, 248, 0.055), transparent 65%),
+        radial-gradient(ellipse 65% 38% at 86% -10%, rgba(245, 158, 11, 0.045), transparent 65%);
+      background-attachment: fixed;
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.48;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     a {
       color: var(--cyan);
       text-decoration: none;
+      transition: color 0.15s ease;
     }
 
     a:hover {
       text-decoration: underline;
+      color: #7dd3fc;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid rgba(56, 189, 248, 0.65);
+      outline-offset: 1px;
     }
 
     .mono {
@@ -62,13 +102,15 @@
       position: sticky;
       top: 0;
       z-index: 60;
-      background: rgba(10, 14, 20, 0.96);
-      backdrop-filter: blur(8px);
+      background: rgba(7, 10, 16, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-bright);
-      padding: 9px 16px;
+      box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.85);
+      padding: 10px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
 
     .topbar-row {
@@ -82,45 +124,74 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       white-space: nowrap;
     }
 
     .brand-mark {
-      background: var(--amber);
-      color: #000000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber);
       font-family: var(--font-mono);
       font-weight: 800;
       font-size: 11px;
-      letter-spacing: 0.06em;
-      padding: 3px 8px;
-      border-radius: 3px;
+      letter-spacing: 0.04em;
+      border-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .brand-title {
       font-family: var(--font-mono);
       font-weight: 700;
       font-size: 13px;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-ver {
+      font-size: 11px;
+      font-weight: 600;
       color: var(--amber);
+      letter-spacing: 0.03em;
+    }
+
+    .brand-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
     }
 
     .cmd-box {
       flex: 1;
       min-width: 240px;
-      max-width: 560px;
+      max-width: 540px;
+      height: 32px;
       display: flex;
       align-items: center;
-      background: #070a0f;
+      background: rgba(10, 15, 24, 0.92);
       border: 1px solid var(--border-bright);
-      border-radius: 4px;
+      border-radius: var(--radius-ctrl);
       overflow: hidden;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .cmd-box:focus-within {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.35);
+      border-color: rgba(245, 158, 11, 0.72);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.16);
     }
 
     .cmd-prompt {
@@ -140,7 +211,7 @@
       color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 12px;
-      padding: 7px 6px;
+      padding: 6px 6px;
       text-transform: uppercase;
     }
 
@@ -153,46 +224,57 @@
       font-family: var(--font-mono);
       font-size: 10px;
       color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.06);
       border: 1px solid var(--border);
-      border-radius: 3px;
-      padding: 1px 5px;
-      margin-right: 6px;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-right: 7px;
+      white-space: nowrap;
     }
 
     .btn-go {
-      background: var(--amber);
-      color: #000000;
+      height: 100%;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d14;
       border: none;
       font-family: var(--font-mono);
       font-weight: 800;
-      font-size: 12px;
-      padding: 8px 14px;
+      font-size: 11px;
+      padding: 0 14px;
       cursor: pointer;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       transition: filter 0.15s ease;
     }
 
     .btn-go:hover {
-      filter: brightness(1.12);
+      filter: brightness(1.1);
     }
 
     .status-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
-    .health-badge {
+    .status-ctrl,
+    .health-badge,
+    .live-toggle,
+    .status-group .qbtn,
+    .status-group select {
+      height: 30px;
+      border-radius: var(--radius-ctrl);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 4px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-bright);
       font-family: var(--font-mono);
       font-size: 11px;
+    }
+
+    .health-badge {
+      gap: 7px;
+      padding: 0 10px;
+      background: rgba(14, 20, 32, 0.9);
+      border: 1px solid var(--border-bright);
       color: var(--cyan);
     }
 
@@ -201,27 +283,28 @@
       height: 7px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 6px var(--green);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.75);
     }
 
     .health-dot.offline {
       background: var(--red);
-      box-shadow: 0 0 6px var(--red);
+      box-shadow: 0 0 6px rgba(244, 63, 94, 0.75);
     }
 
     .live-toggle {
-      display: inline-flex;
-      align-items: center;
       gap: 7px;
-      font-family: var(--font-mono);
-      font-size: 11px;
       color: var(--text-secondary);
       cursor: pointer;
       user-select: none;
-      padding: 4px 10px;
-      border-radius: 4px;
+      padding: 0 10px;
       border: 1px solid var(--border);
-      background: var(--bg-panel);
+      background: rgba(14, 20, 32, 0.9);
+      transition: all 0.15s ease;
+    }
+
+    .live-toggle:hover {
+      border-color: var(--border-bright);
+      color: var(--text-primary);
     }
 
     .live-toggle input {
@@ -230,7 +313,7 @@
     }
 
     .live-toggle.is-live {
-      border-color: var(--green);
+      border-color: rgba(16, 185, 129, 0.55);
       color: var(--green);
       background: var(--green-soft);
     }
@@ -247,10 +330,10 @@
     .view-tabs {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: #070a0f;
-      border: 1px solid var(--border-bright);
-      border-radius: 5px;
+      gap: 3px;
+      background: rgba(10, 15, 24, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 7px;
       padding: 3px;
     }
 
@@ -261,22 +344,23 @@
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 3px;
+      padding: 5px 12px;
+      border-radius: 5px;
       cursor: pointer;
       letter-spacing: 0.04em;
-      transition: all 0.14s ease;
+      transition: all 0.15s ease;
     }
 
     .view-tab:hover {
       color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(148, 163, 184, 0.08);
     }
 
     .view-tab.active {
-      background: var(--amber);
-      color: #000000;
-      border-color: var(--amber);
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d14;
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 2px 8px -2px rgba(245, 158, 11, 0.35);
     }
 
     .quick-bar {
@@ -296,37 +380,39 @@
 
     .quick-sep {
       width: 1px;
-      height: 18px;
+      height: 16px;
       background: var(--border-bright);
       margin: 0 4px;
     }
 
     .qbtn {
-      background: var(--bg-panel);
+      background: rgba(14, 20, 32, 0.85);
       color: var(--text-secondary);
       border: 1px solid var(--border);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 3px;
+      padding: 4px 9px;
+      border-radius: var(--radius-ctrl);
       cursor: pointer;
       transition: all 0.14s ease;
+      white-space: nowrap;
     }
 
     .qbtn:hover {
       border-color: var(--amber);
       color: var(--text-primary);
+      background: rgba(245, 158, 11, 0.07);
     }
 
     .qbtn.active {
       background: var(--amber-soft);
-      border-color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.65);
       color: var(--amber);
     }
 
     .qbtn.accent-cyan {
-      border-color: rgba(56, 189, 248, 0.4);
+      border-color: rgba(56, 189, 248, 0.32);
       color: var(--cyan);
     }
 
@@ -334,11 +420,11 @@
     .qbtn.accent-cyan.active {
       background: var(--cyan-soft);
       border-color: var(--cyan);
-      color: var(--cyan);
+      color: #bae6fd;
     }
 
     .qbtn.accent-green {
-      border-color: rgba(16, 185, 129, 0.4);
+      border-color: rgba(16, 185, 129, 0.35);
       color: var(--green);
     }
 
@@ -346,14 +432,115 @@
     .qbtn.accent-green.active {
       background: var(--green-soft);
       border-color: var(--green);
-      color: var(--green);
+      color: #6ee7b7;
     }
 
-    /* Views & Workspace Grid */
+    .qbtn.accent-amber {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .qbtn.accent-amber:hover {
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    /* Executive Ribbon & Workspace */
     .workspace {
       max-width: 1720px;
       margin: 0 auto;
-      padding: 12px 16px 32px;
+      padding: 14px 18px 36px;
+    }
+
+    .executive-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 1080px) {
+      .executive-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .executive-ribbon {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ribbon-card {
+      background: linear-gradient(180deg, rgba(20, 29, 46, 0.82), rgba(12, 18, 28, 0.92));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ribbon-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-bright);
+      background: linear-gradient(180deg, rgba(24, 35, 55, 0.92), rgba(14, 20, 32, 0.96));
+    }
+
+    .ribbon-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .ribbon-tag {
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .ribbon-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .ribbon-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @keyframes viewFade {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .view-section {
@@ -362,27 +549,29 @@
 
     .view-section.active {
       display: block;
+      animation: viewFade 0.18s ease-out;
     }
 
     .terminal-grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 12px;
+      gap: 13px;
     }
 
     .panel {
-      background: var(--bg-panel);
+      background: linear-gradient(180deg, rgba(18, 25, 38, 0.96), rgba(12, 18, 28, 0.98));
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: var(--radius-panel);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px -14px rgba(0, 0, 0, 0.72);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .panel.highlight {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.28);
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 2px rgba(245, 158, 11, 0.22);
     }
 
     .panel-1 { grid-column: span 7; }
@@ -403,9 +592,9 @@
     }
 
     .panel-header {
-      background: #0d131d;
+      background: rgba(10, 15, 24, 0.72);
       border-bottom: 1px solid var(--border);
-      padding: 9px 14px;
+      padding: 10px 15px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -416,33 +605,39 @@
     .panel-title-wrap {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
     }
 
     .panel-code {
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
-      color: #000000;
-      background: var(--cyan);
-      padding: 2px 6px;
-      border-radius: 2px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 2px 7px;
+      border-radius: 4px;
     }
 
     .panel-code.amber {
-      background: var(--amber);
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
     }
 
     .panel-code.green {
-      background: var(--green);
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
     .panel-title {
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--amber);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
       text-transform: uppercase;
     }
 
@@ -453,7 +648,7 @@
     }
 
     .panel-body {
-      padding: 12px 14px;
+      padding: 14px 15px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -462,37 +657,40 @@
 
     /* Buttons & Inputs */
     .btn-primary {
-      background: linear-gradient(135deg, #ff9900, #f59e0b);
-      color: #000000;
-      border: none;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d14;
+      border: 1px solid rgba(251, 191, 36, 0.45);
       font-family: var(--font-mono);
       font-weight: 800;
       font-size: 11px;
-      padding: 7px 13px;
-      border-radius: 4px;
+      padding: 7px 14px;
+      border-radius: var(--radius-ctrl);
       cursor: pointer;
-      letter-spacing: 0.03em;
-      transition: filter 0.14s ease;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 10px -4px rgba(245, 158, 11, 0.55);
+      transition: filter 0.14s ease, transform 0.14s ease;
     }
 
     .btn-primary:hover {
-      filter: brightness(1.1);
+      filter: brightness(1.08);
+      transform: translateY(-0.5px);
     }
 
     .btn-primary:disabled {
       opacity: 0.6;
       cursor: wait;
+      transform: none;
     }
 
     .btn-secondary {
-      background: var(--bg-panel-alt);
+      background: rgba(10, 15, 24, 0.85);
       color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       font-family: var(--font-mono);
-      font-weight: 700;
+      font-weight: 600;
       font-size: 11px;
-      padding: 6px 11px;
-      border-radius: 4px;
+      padding: 6px 12px;
+      border-radius: var(--radius-ctrl);
       cursor: pointer;
       transition: all 0.14s ease;
       display: inline-flex;
@@ -503,19 +701,40 @@
     .btn-secondary:hover {
       background: var(--cyan-soft);
       border-color: var(--cyan);
+      color: #bae6fd;
       text-decoration: none;
+    }
+
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: var(--radius-ctrl);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      border-color: var(--border-bright);
+      background: rgba(148, 163, 184, 0.14);
     }
 
     .btn-danger-xs {
       background: var(--red-soft);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.38);
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 3px;
+      padding: 3px 8px;
+      border-radius: 4px;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
     .btn-danger-xs:hover {
@@ -525,21 +744,25 @@
 
     input[type="number"],
     input[type="text"],
+    input[type="password"],
     select {
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.9);
       border: 1px solid var(--border-bright);
       color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 12px;
-      padding: 5px 8px;
-      border-radius: 3px;
+      padding: 6px 9px;
+      border-radius: var(--radius-ctrl);
       outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     input[type="number"]:focus,
     input[type="text"]:focus,
+    input[type="password"]:focus,
     select:focus {
       border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
     }
 
     input[type="range"] {
@@ -560,7 +783,8 @@
       padding: 6px 10px;
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-bright);
-      border-radius: 4px;
+      border-radius: var(--radius-ctrl);
+      transition: all 0.14s ease;
     }
 
     .checkbox-row input {
@@ -594,14 +818,20 @@
       color: var(--text-secondary);
       font-family: var(--font-mono);
       font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 3px;
+      padding: 4px 9px;
+      border-radius: 5px;
       cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--border-bright);
+      color: var(--text-primary);
     }
 
     .pill.active {
       background: var(--cyan-soft);
-      border-color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.55);
       color: var(--cyan);
       font-weight: 700;
     }
@@ -610,7 +840,8 @@
       width: 100%;
       overflow-x: auto;
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius-card);
+      background: rgba(7, 10, 16, 0.55);
       max-height: 340px;
       overflow-y: auto;
     }
@@ -624,15 +855,15 @@
     thead th {
       position: sticky;
       top: 0;
-      background: #0b1018;
+      background: #0a0f18;
       color: var(--text-muted);
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       text-align: left;
-      padding: 7px 10px;
+      padding: 8px 11px;
       border-bottom: 1px solid var(--border-bright);
       white-space: nowrap;
       z-index: 2;
@@ -643,21 +874,22 @@
     }
 
     tbody tr {
-      border-bottom: 1px solid rgba(31, 41, 55, 0.7);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
       cursor: pointer;
-      transition: background 0.1s ease;
+      transition: background 0.12s ease;
     }
 
     tbody tr:hover {
-      background: rgba(56, 189, 248, 0.06);
+      background: rgba(56, 189, 248, 0.055);
     }
 
     tbody tr.selected {
-      background: rgba(255, 153, 0, 0.11);
+      background: rgba(245, 158, 11, 0.09);
+      box-shadow: inset 2px 0 0 var(--amber);
     }
 
     tbody td {
-      padding: 7px 10px;
+      padding: 8px 11px;
       white-space: nowrap;
     }
 
@@ -678,10 +910,10 @@
       font-family: var(--font-mono);
       font-size: 10px;
       padding: 2px 6px;
-      border-radius: 3px;
-      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
       color: var(--cyan);
-      background: rgba(56, 189, 248, 0.08);
+      background: rgba(56, 189, 248, 0.07);
       text-transform: uppercase;
     }
 
@@ -694,29 +926,29 @@
     .src-badge {
       font-family: var(--font-mono);
       font-size: 10px;
-      padding: 1px 5px;
-      border-radius: 2px;
+      padding: 2px 6px;
+      border-radius: 4px;
       font-weight: 700;
     }
 
     .src-live {
       background: var(--green-soft);
       color: var(--green);
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
     .src-cache {
-      background: rgba(148, 163, 184, 0.12);
+      background: rgba(148, 163, 184, 0.1);
       color: var(--text-secondary);
-      border: 1px solid var(--border-bright);
+      border: 1px solid var(--border);
     }
 
     .inspector {
-      background: var(--bg-panel-alt);
+      background: linear-gradient(180deg, rgba(20, 29, 46, 0.72), rgba(10, 15, 24, 0.92));
       border: 1px solid var(--border-bright);
       border-left: 3px solid var(--amber);
-      border-radius: 4px;
-      padding: 10px 12px;
+      border-radius: var(--radius-card);
+      padding: 11px 13px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
@@ -727,7 +959,7 @@
       font-size: 10px;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
     }
 
     .insp-value {
@@ -747,7 +979,7 @@
     .tv-insp-bar {
       grid-column: 1 / -1;
       border-top: 1px solid var(--border);
-      padding-top: 8px;
+      padding-top: 9px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -758,7 +990,7 @@
     .tv-badge-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
@@ -766,28 +998,28 @@
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 3px;
+      padding: 2px 8px;
+      border-radius: 4px;
       border: 1px solid var(--border-bright);
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.85);
       color: var(--text-secondary);
     }
 
     .tv-pill.buy {
       background: var(--green-soft);
-      border-color: rgba(16, 185, 129, 0.45);
+      border-color: rgba(16, 185, 129, 0.4);
       color: var(--green);
     }
 
     .tv-pill.over {
       background: var(--red-soft);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fda4af;
     }
 
     .tv-pill.neutral {
       background: var(--amber-soft);
-      border-color: rgba(255, 153, 0, 0.45);
+      border-color: rgba(245, 158, 11, 0.4);
       color: var(--amber);
     }
 
@@ -807,11 +1039,17 @@
     .ctrl-box {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 8px 10px;
+      border-radius: var(--radius-card);
+      padding: 9px 11px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .ctrl-box select {
+      width: 100%;
+      min-width: 0;
+      font-size: 11px;
     }
 
     .ctrl-label {
@@ -822,7 +1060,13 @@
       font-size: 10px;
       color: var(--text-secondary);
       text-transform: uppercase;
-      gap: 8px;
+      letter-spacing: 0.04em;
+      gap: 6px;
+    }
+
+    .ctrl-label > :last-child {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .ctrl-row {
@@ -838,20 +1082,22 @@
 
     .seg-btn {
       flex: 1;
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.9);
       border: 1px solid var(--border);
       color: var(--text-secondary);
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       padding: 5px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       text-align: center;
+      white-space: nowrap;
+      transition: all 0.14s ease;
     }
 
     .seg-btn.active {
       background: var(--amber-soft);
-      border-color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.65);
       color: var(--amber);
       font-weight: 700;
     }
@@ -862,14 +1108,16 @@
     }
 
     .fee-chip {
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.9);
       border: 1px solid var(--border);
       color: var(--text-secondary);
       font-family: var(--font-mono);
       font-size: 10px;
       padding: 4px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
     }
 
     .fee-chip.active {
@@ -879,7 +1127,7 @@
     }
 
     .shield-alert {
-      border-radius: 4px;
+      border-radius: var(--radius-card);
       padding: 9px 11px;
       font-size: 12px;
       display: flex;
@@ -890,13 +1138,13 @@
 
     .shield-alert.danger {
       background: var(--red-soft);
-      border-color: var(--red);
-      color: #fecaca;
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
     }
 
     .shield-alert.ok {
       background: var(--green-soft);
-      border-color: rgba(16, 185, 129, 0.5);
+      border-color: rgba(16, 185, 129, 0.42);
       color: #a7f3d0;
     }
 
@@ -904,8 +1152,8 @@
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 2px;
+      padding: 2px 7px;
+      border-radius: 4px;
       white-space: nowrap;
     }
 
@@ -916,7 +1164,7 @@
 
     .shield-alert.ok .shield-tag {
       background: var(--green);
-      color: #000000;
+      color: #062118;
     }
 
     .weeks-grid {
@@ -935,11 +1183,17 @@
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
       border-top: 2px solid var(--cyan);
-      border-radius: 4px;
-      padding: 8px;
+      border-radius: var(--radius-card);
+      padding: 9px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .week-card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-1px);
     }
 
     .week-num {
@@ -960,6 +1214,7 @@
     .week-amt {
       font-family: var(--font-mono);
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
       color: var(--text-primary);
     }
 
@@ -975,11 +1230,11 @@
     .chart-card {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 10px;
+      border-radius: var(--radius-card);
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .chart-head {
@@ -1031,10 +1286,15 @@
     }
 
     .kpi-card {
-      background: var(--bg-panel-alt);
+      background: linear-gradient(180deg, rgba(16, 23, 36, 0.72), rgba(10, 15, 24, 0.92));
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius-card);
       padding: 10px 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-bright);
     }
 
     .kpi-title {
@@ -1042,13 +1302,14 @@
       font-size: 10px;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
 
     .kpi-val {
       font-family: var(--font-mono);
       font-size: 19px;
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
       margin-top: 3px;
     }
 
@@ -1066,16 +1327,23 @@
 
     .fx-chip {
       flex: 1;
-      min-width: 110px;
+      min-width: 116px;
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius-ctrl);
       padding: 7px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-family: var(--font-mono);
       font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease;
+    }
+
+    .fx-chip:hover {
+      border-color: var(--border-bright);
     }
 
     /* Panel 4: Agent Swarm */
@@ -1096,11 +1364,16 @@
     .agent-card {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 9px 10px;
+      border-radius: var(--radius-card);
+      padding: 10px 11px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      transition: border-color 0.15s ease;
+    }
+
+    .agent-card:hover {
+      border-color: var(--border-bright);
     }
 
     .agent-top {
@@ -1122,38 +1395,38 @@
       font-size: 10px;
       font-weight: 800;
       padding: 2px 6px;
-      border-radius: 3px;
+      border-radius: 4px;
     }
 
     .stance-acumular {
       background: var(--green-soft);
       color: var(--green);
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid rgba(16, 185, 129, 0.38);
     }
 
     .stance-neutral {
       background: var(--amber-soft);
       color: var(--amber);
-      border: 1px solid rgba(255, 153, 0, 0.4);
+      border: 1px solid rgba(245, 158, 11, 0.38);
     }
 
     .stance-cautela {
       background: var(--red-soft);
       color: var(--red);
-      border: 1px solid rgba(239, 68, 68, 0.4);
+      border: 1px solid rgba(244, 63, 94, 0.38);
     }
 
     .score-bar-bg {
       height: 5px;
-      background: #070a0f;
-      border-radius: 3px;
+      background: rgba(7, 10, 16, 0.9);
+      border-radius: 999px;
       overflow: hidden;
       border: 1px solid var(--border);
     }
 
     .score-bar-fill {
       height: 100%;
-      background: var(--cyan);
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
       transition: width 0.25s ease;
     }
 
@@ -1170,10 +1443,10 @@
     }
 
     .chief-box {
-      background: linear-gradient(180deg, rgba(255, 153, 0, 0.08), rgba(15, 23, 42, 0.9));
-      border: 1px solid var(--amber);
-      border-radius: 5px;
-      padding: 11px 13px;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), rgba(10, 15, 24, 0.94));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -1197,8 +1470,8 @@
 
     .chief-risk {
       font-size: 12px;
-      color: #fca5a5;
-      border-top: 1px solid rgba(255, 153, 0, 0.25);
+      color: #fda4af;
+      border-top: 1px solid rgba(245, 158, 11, 0.22);
       padding-top: 6px;
     }
 
@@ -1216,11 +1489,11 @@
     }
 
     .barbell-track {
-      height: 14px;
-      border-radius: 4px;
+      height: 12px;
+      border-radius: 999px;
       overflow: hidden;
       display: flex;
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.9);
       border: 1px solid var(--border-bright);
     }
 
@@ -1230,7 +1503,7 @@
     }
 
     .barbell-sat {
-      background: linear-gradient(90deg, #f59e0b, #ff9900);
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
       height: 100%;
     }
 
@@ -1242,21 +1515,21 @@
 
     .qubo-chip {
       background: var(--cyan-soft);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      border: 1px solid rgba(56, 189, 248, 0.4);
       color: var(--cyan);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 5px;
     }
 
     .reality-note {
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.72);
       border: 1px solid var(--border);
       border-left: 3px solid var(--cyan);
-      border-radius: 4px;
-      padding: 8px 10px;
+      border-radius: var(--radius-ctrl);
+      padding: 8px 11px;
       font-size: 12px;
       color: var(--text-secondary);
     }
@@ -1272,8 +1545,8 @@
     .alert-item {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 7px 10px;
+      border-radius: var(--radius-ctrl);
+      padding: 8px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -1322,15 +1595,16 @@
     }
 
     .sym-chip {
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.9);
       border: 1px solid var(--border-bright);
       color: var(--amber);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
     .sym-chip.active,
@@ -1354,7 +1628,7 @@
     .lesson-card {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius-card);
       padding: 10px;
       cursor: pointer;
       display: flex;
@@ -1370,14 +1644,14 @@
 
     .lesson-card.active {
       border-color: var(--amber);
-      background: rgba(255, 153, 0, 0.08);
+      background: rgba(245, 158, 11, 0.08);
     }
 
     .lesson-detail-box {
-      background: #070a0f;
+      background: rgba(7, 10, 16, 0.8);
       border: 1px solid var(--border-bright);
       border-left: 3px solid var(--amber);
-      border-radius: 4px;
+      border-radius: var(--radius-card);
       padding: 12px;
       display: flex;
       flex-direction: column;
@@ -1386,8 +1660,8 @@
 
     .rule-25-box {
       background: var(--green-soft);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      border-radius: 4px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: var(--radius-ctrl);
       padding: 8px 10px;
       font-size: 12px;
       color: #a7f3d0;
@@ -1407,8 +1681,9 @@
       font-size: 11px;
       font-weight: 700;
       padding: 5px 9px;
-      border-radius: 4px;
+      border-radius: 5px;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
     .glossary-btn.active {
@@ -1420,7 +1695,7 @@
     .glossary-detail {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-bright);
-      border-radius: 4px;
+      border-radius: var(--radius-card);
       padding: 11px 12px;
       display: flex;
       flex-direction: column;
@@ -1434,7 +1709,104 @@
       padding: 12px;
       text-align: center;
       border: 1px dashed var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius-ctrl);
+    }
+
+    /* Integrated Token Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 7, 12, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 500px;
+      background: linear-gradient(180deg, rgba(18, 26, 40, 0.99), rgba(10, 15, 24, 0.99));
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 56px -12px rgba(0, 0, 0, 0.88);
+      overflow: hidden;
+      animation: viewFade 0.16s ease-out;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      background: rgba(7, 10, 16, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 15px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .token-info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 12px;
+      background: rgba(7, 10, 16, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      font-size: 12px;
+      color: var(--text-secondary);
+      list-style: none;
+    }
+
+    .token-info-list li strong {
+      color: var(--text-primary);
+    }
+
+    .token-input-row {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .token-input-row input {
+      flex: 1;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .modal-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
   </style>
 </head>
@@ -1443,8 +1815,9 @@
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        <span class="brand-mark">BLOOMBERG // SCALE</span>
-        <span class="brand-title">MICRO-TERMINAL v0.4.0 // 25 €/SEM</span>
+        <span class="brand-mark" aria-hidden="true">MT</span>
+        <h1 class="brand-title">MICRO-TERMINAL <span class="brand-ver">v0.4.0</span></h1>
+        <span class="brand-pill">25 € / SEM</span>
       </div>
 
       <form class="cmd-box" id="cmdForm" autocomplete="off">
@@ -1454,7 +1827,7 @@
           class="cmd-input"
           type="text"
           maxlength="100"
-          placeholder="Comando <GO>: ALL, CRYPTO, DCA 25, AGENTS, QUANTUM, BACKTEST, PORTFOLIO..."
+          placeholder="Comando <GO>: ALL, CRYPTO, MACRO, DCA 25, TOKEN..."
           aria-label="Comando Bloomberg"
         />
         <span class="cmd-kbd">/ o Ctrl+K</span>
@@ -1466,14 +1839,14 @@
           <input type="checkbox" id="liveToggle" />
           <span id="liveToggleLabel">En vivo (APIs): OFF</span>
         </label>
-        <select id="autoRefreshSelect" title="Sincronización automática en vivo" style="font-size: 11px; padding: 4px 7px;">
+        <select id="autoRefreshSelect" title="Sincronización automática en vivo">
           <option value="0" selected>Auto: Manual</option>
           <option value="60">Auto: 60s</option>
           <option value="300">Auto: 5m</option>
         </select>
         <button type="button" class="qbtn accent-cyan" id="forceRefreshBtn" title="Refrescar datos ahora saltando la caché TTL">↻ Refrescar</button>
         <button type="button" class="qbtn" id="alertsBadgeBtn" title="Ver reglas de alerta automática">🔔 0</button>
-        <button type="button" class="qbtn" id="apiTokenBtn" title="Configurar MICRO_TERMINAL_API_TOKEN (cabecera X-API-Token)">🔑 Token</button>
+        <button type="button" class="qbtn" id="apiTokenBtn" title="Gestionar token de acceso para escrituras remotas (X-API-Token)">🔓 Acceso: Local</button>
         <div class="health-badge" id="healthBadge">
           <span class="health-dot" id="healthDot"></span>
           <span id="healthText">conectando...</span>
@@ -1516,6 +1889,45 @@
   </header>
 
   <main class="workspace">
+    <!-- Executive Pulse Ribbon -->
+    <section class="executive-ribbon" id="executiveRibbon" aria-label="Resumen ejecutivo en tiempo real">
+      <button type="button" class="ribbon-card" id="ribDcaCard" title="Ir al planificador semanal DCA">
+        <div class="ribbon-top">
+          <span>Plan Semanal DCA</span>
+          <span class="ribbon-tag" id="ribDcaTag">ROTACIÓN</span>
+        </div>
+        <div class="ribbon-val amber-txt" id="ribDcaVal">25.00 € / sem</div>
+        <div class="ribbon-sub" id="ribDcaSub">Calculando asignación óptima...</div>
+      </button>
+
+      <button type="button" class="ribbon-card" id="ribMacroCard" title="Ir al panel macro BCE y curva soberana">
+        <div class="ribbon-top">
+          <span>Macro BCE &amp; Tipo Real</span>
+          <span class="ribbon-tag" id="ribMacroTag">BCE SDMX</span>
+        </div>
+        <div class="ribbon-val cyan-txt" id="ribMacroVal">—</div>
+        <div class="ribbon-sub" id="ribMacroSub">HICP YoY · Facilidad depósito</div>
+      </button>
+
+      <button type="button" class="ribbon-card" id="ribFgCard" title="Ver índice Fear &amp; Greed contrarian">
+        <div class="ribbon-top">
+          <span>Sentimiento Mercado</span>
+          <span class="ribbon-tag" id="ribFgTag">F&amp;G</span>
+        </div>
+        <div class="ribbon-val" id="ribFgVal">—</div>
+        <div class="ribbon-sub" id="ribFgSub">Multiplicador táctico DCA</div>
+      </button>
+
+      <button type="button" class="ribbon-card" id="ribPfCard" title="Abrir libro contable SQLite">
+        <div class="ribbon-top">
+          <span>Cartera SQLite</span>
+          <span class="ribbon-tag" id="ribPfTag">P&amp;L</span>
+        </div>
+        <div class="ribbon-val pos" id="ribPfVal">0.00 €</div>
+        <div class="ribbon-sub" id="ribPfSub">Sin posiciones registradas</div>
+      </button>
+    </section>
+
     <!-- ===================================================================== -->
     <!-- VISTA 1: TERMINAL (4 Paneles Clásicos Mejorados)                      -->
     <!-- ===================================================================== -->
@@ -1642,7 +2054,7 @@
                   <span class="mono">DCA</span>
                 </div>
                 <select id="profileSelect">
-                  <option value="conservador">Conservador (Bonos + REIT + Core)</option>
+                  <option value="conservador">Conservador (Bonos + REIT)</option>
                   <option value="equilibrado" selected>Equilibrado (Multi-Activo)</option>
                   <option value="crecimiento">Crecimiento (Acciones + Cripto)</option>
                 </select>
@@ -1650,27 +2062,27 @@
 
               <div class="ctrl-box">
                 <div class="ctrl-label">
-                  <span>Modo de Ejecución</span>
-                  <span class="mono">1-ORDEN VS SPLIT</span>
+                  <span>Modo Ejecución</span>
+                  <span class="mono">ORDEN</span>
                 </div>
                 <div class="seg-group" id="modeToggle">
-                  <button type="button" class="seg-btn active" data-mode="rotation">Rotación 1-Orden</button>
+                  <button type="button" class="seg-btn active" data-mode="rotation">Rotación 1x</button>
                   <button type="button" class="seg-btn" data-mode="split">Fraccionado</button>
                 </div>
               </div>
 
               <div class="ctrl-box">
                 <div class="ctrl-label">
-                  <span>Comisión Fija Bróker</span>
+                  <span>Comisión Fija</span>
                   <span class="mono" id="feePctInfo">+0.20% var</span>
                 </div>
-                <div class="ctrl-row">
+                <div class="ctrl-row" style="gap: 6px;">
                   <div class="fee-presets">
-                    <button type="button" class="fee-chip active" data-fee="0">0.00 €</button>
-                    <button type="button" class="fee-chip" data-fee="0.5">0.50 €</button>
-                    <button type="button" class="fee-chip" data-fee="1">1.00 €</button>
+                    <button type="button" class="fee-chip active" data-fee="0">0 €</button>
+                    <button type="button" class="fee-chip" data-fee="0.5">0.5 €</button>
+                    <button type="button" class="fee-chip" data-fee="1">1 €</button>
                   </div>
-                  <input type="number" id="fixedFeeInput" min="0" max="50" step="0.1" value="0.00" style="width: 68px;" />
+                  <input type="number" id="fixedFeeInput" min="0" max="50" step="0.1" value="0.00" style="width: 58px;" />
                 </div>
               </div>
             </div>
@@ -2342,6 +2754,50 @@
     </section>
   </main>
 
+  <!-- Integrated API Token Access Control Modal -->
+  <div class="modal-backdrop" id="tokenModalBackdrop" hidden>
+    <div class="modal-dialog" id="tokenModal" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tokenModalTitle">Control de Acceso API (X-API-Token)</h2>
+        <button type="button" class="btn-ghost" id="tokenModalCloseBtn" aria-label="Cerrar diálogo">✕</button>
+      </div>
+      <form class="modal-body" id="tokenModalForm" autocomplete="off">
+        <div class="shield-alert ok" id="tokenModalStatusBox">
+          <span class="shield-tag" id="tokenModalStatusTag">MODO LOCAL</span>
+          <div id="tokenModalStatusText">Comprobando modo de seguridad del servidor...</div>
+        </div>
+
+        <ul class="token-info-list">
+          <li><strong>1. Lecturas libres:</strong> Precios, macro BCE, simuladores Quantum, Backtest y Academia funcionan siempre sin token.</li>
+          <li><strong>2. Protege escrituras en SQLite:</strong> Sólo se exige al guardar o borrar compras de cartera, reglas de alerta o webhooks de TradingView si activas <span class="mono">MICRO_TERMINAL_API_TOKEN</span> o expones la app fuera de tu equipo.</li>
+          <li><strong>3. Solo en este navegador:</strong> El token se guarda únicamente en tu <span class="mono">localStorage</span> y se envía en la cabecera <span class="mono">X-API-Token</span>.</li>
+        </ul>
+
+        <div class="field-stack">
+          <label for="tokenModalInput">Token compartido (MICRO_TERMINAL_API_TOKEN)</label>
+          <div class="token-input-row">
+            <input
+              type="password"
+              id="tokenModalInput"
+              maxlength="256"
+              autocomplete="off"
+              placeholder="Déjalo vacío en modo local o pega tu token..."
+            />
+            <button type="button" class="btn-ghost" id="tokenVisibilityBtn">Mostrar</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-danger-xs" id="tokenClearBtn">Borrar token</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn-ghost" id="tokenCancelBtn">Cancelar</button>
+            <button type="submit" class="btn-primary" id="tokenSaveBtn">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     (function () {
       "use strict";
@@ -2375,6 +2831,7 @@
 
       const $ = (id) => document.getElementById(id);
       const TOKEN_STORAGE_KEY = "micro_terminal_api_token";
+      let lastFocusedBeforeModal = null;
 
       function getApiToken() {
         try {
@@ -2393,32 +2850,97 @@
         return headers;
       }
 
+      function renderTokenModalState() {
+        const box = $("tokenModalStatusBox");
+        const tag = $("tokenModalStatusTag");
+        const text = $("tokenModalStatusText");
+        if (!box || !tag || !text) return;
+
+        const hasTok = Boolean(getApiToken());
+        if (state.authRequired) {
+          if (hasTok) {
+            box.className = "shield-alert ok";
+            tag.textContent = "PROTEGIDO · ACTIVO";
+            text.textContent = "Servidor protegido con MICRO_TERMINAL_API_TOKEN y token activo en este navegador. Listo para guardar en cartera y alertas.";
+          } else {
+            box.className = "shield-alert danger";
+            tag.textContent = "TOKEN REQUERIDO";
+            text.textContent = "El servidor exige MICRO_TERMINAL_API_TOKEN. Pega tu token abajo para habilitar compras, alertas y webhooks.";
+          }
+        } else if (hasTok) {
+          box.className = "shield-alert ok";
+          tag.textContent = "MODO LOCAL · TOKEN ON";
+          text.textContent = "Tu servidor está en Modo Local (localhost no exige clave), aunque mantienes un token guardado en este navegador.";
+        } else {
+          box.className = "shield-alert ok";
+          tag.textContent = "MODO LOCAL";
+          text.textContent = "Acceso local (localhost): NO necesitas configurar ningún token para guardar operaciones o alertas en tu equipo.";
+        }
+      }
+
       function updateTokenBadge() {
         const btn = $("apiTokenBtn");
         if (!btn) return;
         const hasTok = Boolean(getApiToken());
         if (hasTok) {
-          btn.textContent = "🔑 Token: ON";
+          btn.textContent = "🔒 Token: ON";
           btn.classList.add("accent-green");
-          btn.classList.remove("accent-cyan");
+          btn.classList.remove("accent-cyan", "accent-amber");
         } else if (state.authRequired) {
-          btn.textContent = "🔑 Token Req.";
-          btn.classList.add("accent-cyan");
-          btn.classList.remove("accent-green");
-        } else {
-          btn.textContent = "🔑 Token";
+          btn.textContent = "🔑 Token req.";
+          btn.classList.add("accent-amber");
           btn.classList.remove("accent-green", "accent-cyan");
+        } else {
+          btn.textContent = "🔓 Acceso: Local";
+          btn.classList.remove("accent-green", "accent-cyan", "accent-amber");
+        }
+        renderTokenModalState();
+      }
+
+      function openTokenModal() {
+        const backdrop = $("tokenModalBackdrop");
+        const input = $("tokenModalInput");
+        const visBtn = $("tokenVisibilityBtn");
+        if (!backdrop || !input) return;
+        lastFocusedBeforeModal = document.activeElement;
+        input.value = getApiToken();
+        input.type = "password";
+        if (visBtn) visBtn.textContent = "Mostrar";
+        renderTokenModalState();
+        backdrop.hidden = false;
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 20);
+      }
+
+      function closeTokenModal() {
+        const backdrop = $("tokenModalBackdrop");
+        const input = $("tokenModalInput");
+        const visBtn = $("tokenVisibilityBtn");
+        if (!backdrop) return;
+        backdrop.hidden = true;
+        if (input) input.type = "password";
+        if (visBtn) visBtn.textContent = "Mostrar";
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+          lastFocusedBeforeModal.focus();
         }
       }
 
-      function promptApiToken() {
-        const current = getApiToken();
-        const input = window.prompt(
-          "Introduce MICRO_TERMINAL_API_TOKEN (déjalo vacío para borrarlo de este navegador):",
-          current
-        );
-        if (input === null) return;
-        const cleaned = input.trim();
+      function toggleTokenVisibility() {
+        const input = $("tokenModalInput");
+        const visBtn = $("tokenVisibilityBtn");
+        if (!input || !visBtn) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        visBtn.textContent = show ? "Ocultar" : "Mostrar";
+      }
+
+      function saveTokenFromModal(e) {
+        if (e) e.preventDefault();
+        const input = $("tokenModalInput");
+        if (!input) return;
+        const cleaned = input.value.trim();
         try {
           if (cleaned) {
             localStorage.setItem(TOKEN_STORAGE_KEY, cleaned);
@@ -2429,6 +2951,17 @@
           }
         } catch (_) {}
         updateTokenBadge();
+        closeTokenModal();
+      }
+
+      function clearTokenFromModal() {
+        const input = $("tokenModalInput");
+        if (input) input.value = "";
+        try {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+        } catch (_) {}
+        updateTokenBadge();
+        setFeedback("Token X-API-Token eliminado de este navegador");
       }
 
       async function extractErrorDetail(res) {
@@ -2442,7 +2975,7 @@
           }
         } catch (_) {}
         if (res.status === 401 || res.status === 403) {
-          return `${msg} (pulsa 🔑 Token arriba)`;
+          return `${msg} (abre Control de Acceso arriba)`;
         }
         return msg;
       }
@@ -2935,6 +3468,15 @@
           )
           .join("");
 
+        if ($("ribDcaVal")) {
+          const firstWeek = weeks[0];
+          $("ribDcaTag").textContent = state.mode === "rotation" ? "ROTACIÓN" : "FRACCIONADO";
+          $("ribDcaVal").textContent = `${fmtEur(state.weeklyEur)} / sem`;
+          $("ribDcaSub").textContent = firstWeek
+            ? `Sem. 1: ${firstWeek.symbol} · ${shieldTriggered ? "Comisión alta" : "Escudo OK"}`
+            : `${fmtEur(monthly)} / mes`;
+        }
+
         renderGrowthChart(plan);
       }
 
@@ -2993,7 +3535,7 @@
           const y = padT + (innerH * i) / 3;
           const val = maxVal * (1 - i / 3);
           gridLines += `
-            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148, 163, 184, 0.14)" stroke-dasharray="2,3" />
             <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${Math.round(val)}€</text>
           `;
         }
@@ -3006,19 +3548,29 @@
           const yContrib = padT + innerH - hContrib;
           const yProj = padT + innerH - hProj;
           bars += `
-            <rect x="${cx - barW - 2}" y="${yContrib}" width="${barW}" height="${hContrib}" rx="2" fill="#334155" />
-            <rect x="${cx + 2}" y="${yProj}" width="${barW}" height="${hProj}" rx="2" fill="#10b981" />
+            <rect x="${cx - barW - 2}" y="${yContrib}" width="${barW}" height="${hContrib}" rx="3" fill="url(#contribBarGrad)" />
+            <rect x="${cx + 2}" y="${yProj}" width="${barW}" height="${hProj}" rx="3" fill="url(#projBarGrad)" />
             <text x="${cx + 2 + barW / 2}" y="${Math.max(11, yProj - 4)}" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">${Math.round(p.projected)}€</text>
             <text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${escapeHtml(String(p.years))}A</text>
           `;
         });
 
         svg.innerHTML = `
+          <defs>
+            <linearGradient id="contribBarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#475569" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#1e293b" stop-opacity="0.75" />
+            </linearGradient>
+            <linearGradient id="projBarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#34d399" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#059669" stop-opacity="0.75" />
+            </linearGradient>
+          </defs>
           ${gridLines}
           ${bars}
-          <rect x="${padL}" y="3" width="8" height="8" rx="1" fill="#334155" />
+          <rect x="${padL}" y="3" width="8" height="8" rx="2" fill="#475569" />
           <text x="${padL + 12}" y="10" fill="#94a3b8" font-size="9" font-family="monospace">Aportado</text>
-          <rect x="${padL + 74}" y="3" width="8" height="8" rx="1" fill="#10b981" />
+          <rect x="${padL + 74}" y="3" width="8" height="8" rx="2" fill="#10b981" />
           <text x="${padL + 86}" y="10" fill="#10b981" font-size="9" font-family="monospace">Valor proyectado</text>
         `;
       }
@@ -3061,7 +3613,7 @@
             const y = padT + (innerH * i) / 3;
             const v = maxY - (spanY * i) / 3;
             grid += `
-              <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+              <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148, 163, 184, 0.14)" stroke-dasharray="2,3" />
               <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${fmtNum(v, 2)}%</text>
             `;
           }
@@ -3072,7 +3624,7 @@
           const dots = coords
             .map(
               (c) => `
-              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#ff9900" stroke="#0a0e14" stroke-width="1.5" />
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#f59e0b" stroke="#070a10" stroke-width="1.5" />
               <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" fill="#f1f5f9" font-size="9" font-family="monospace">${fmtNum(c.yieldPct, 2)}%</text>
               <text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${escapeHtml(c.tenor)}</text>
             `
@@ -3211,6 +3763,24 @@
         container.innerHTML = chips.join("");
         if ($("macroRegimeLabel") && macro && macro.regime_es) {
           $("macroRegimeLabel").textContent = macro.regime_es;
+        }
+        if (fg && $("ribFgVal")) {
+          const fgVal = Number(fg.value ?? 50);
+          const fgMult = Number(fg.dca_multiplier ?? 1.0);
+          const fgCls = fgVal <= 44 ? "pos" : fgVal >= 56 ? "neg" : "amber-txt";
+          $("ribFgVal").textContent = `${fmtNum(fgVal, 0)}/100 · ${fg.classification_es || "Neutral"}`;
+          $("ribFgVal").className = `ribbon-val ${fgCls}`;
+          $("ribFgTag").textContent = `${fmtNum(fgMult, 2)}x DCA`;
+          $("ribFgSub").textContent = fg.signal_es || "Sentimiento cripto contrarian";
+        }
+        if (macro && $("ribMacroVal")) {
+          const realRate = Number(macro.real_deposit_rate_pct ?? 0);
+          const realCls = realRate >= 0 ? "pos" : "neg";
+          const realSign = realRate >= 0 ? "+" : "";
+          $("ribMacroVal").textContent = `Tipo Real ${realSign}${fmtNum(realRate, 2)}%`;
+          $("ribMacroVal").className = `ribbon-val ${realCls}`;
+          $("ribMacroTag").textContent = macro.is_live ? "BCE LIVE" : "BCE CACHE";
+          $("ribMacroSub").textContent = `HICP ${fmtNum(macro.hicp_yoy_pct, 2)}% · Dep. ${fmtNum(macro.ecb_deposit_rate_pct, 2)}% · Euríbor ${fmtNum(macro.euribor_12m_pct, 2)}%`;
         }
       }
 
@@ -3438,7 +4008,7 @@
           const y = padT + (innerH * i) / 4;
           const v = maxVal * (1 - i / 4);
           grid += `
-            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148, 163, 184, 0.14)" stroke-dasharray="2,3" />
             <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${escapeHtml(fmtCompactEur(v))}</text>
           `;
         }
@@ -3458,8 +4028,8 @@
         const dots = milestones
           .map(
             (m) => `
-            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.p50_eur).toFixed(1)}" r="3.2" fill="#38bdf8" />
-            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.flat_dca_p50_eur).toFixed(1)}" r="2.8" fill="#ff9900" />
+            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.p50_eur).toFixed(1)}" r="3.4" fill="#38bdf8" stroke="#070a10" stroke-width="1.2" />
+            <circle cx="${xOf(m.year).toFixed(1)}" cy="${yOf(m.flat_dca_p50_eur).toFixed(1)}" r="2.8" fill="#f59e0b" />
           `
           )
           .join("");
@@ -3469,19 +4039,19 @@
           <path d="${bandPath}" fill="rgba(56, 189, 248, 0.12)" />
           <path d="${p90Path}" fill="none" stroke="#10b981" stroke-width="1.7" stroke-dasharray="4,3" />
           <path d="${p50Path}" fill="none" stroke="#38bdf8" stroke-width="2.4" />
-          <path d="${p10Path}" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="3,3" />
-          <path d="${flatPath}" fill="none" stroke="#ff9900" stroke-width="2" />
+          <path d="${p10Path}" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="3,3" />
+          <path d="${flatPath}" fill="none" stroke="#f59e0b" stroke-width="2" />
           ${dots}
           ${xLabels}
           <g font-family="monospace" font-size="9">
-            <rect x="${padL}" y="5" width="8" height="8" fill="#10b981" />
+            <rect x="${padL}" y="5" width="8" height="8" rx="2" fill="#10b981" />
             <text x="${padL + 12}" y="12" fill="#10b981">P90</text>
-            <rect x="${padL + 46}" y="5" width="8" height="8" fill="#38bdf8" />
+            <rect x="${padL + 46}" y="5" width="8" height="8" rx="2" fill="#38bdf8" />
             <text x="${padL + 58}" y="12" fill="#38bdf8">P50 Step-Up</text>
-            <rect x="${padL + 132}" y="5" width="8" height="8" fill="#ef4444" />
-            <text x="${padL + 144}" y="12" fill="#ef4444">P10</text>
-            <rect x="${padL + 178}" y="5" width="8" height="8" fill="#ff9900" />
-            <text x="${padL + 190}" y="12" fill="#ff9900">DCA Plano P50</text>
+            <rect x="${padL + 132}" y="5" width="8" height="8" rx="2" fill="#f43f5e" />
+            <text x="${padL + 144}" y="12" fill="#f43f5e">P10</text>
+            <rect x="${padL + 178}" y="5" width="8" height="8" rx="2" fill="#f59e0b" />
+            <text x="${padL + 190}" y="12" fill="#f59e0b">DCA Plano P50</text>
           </g>
         `;
       }
@@ -3632,23 +4202,34 @@
           const y = padT + (innerH * i) / 3;
           const v = maxVal * (1 - i / 3);
           grid += `
-            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="2,3" />
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148, 163, 184, 0.14)" stroke-dasharray="2,3" />
             <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${escapeHtml(fmtCompactEur(v))}</text>
           `;
         }
 
         const stdPath = series.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.standard).toFixed(1)}`).join(" ");
         const qntPath = series.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.quant).toFixed(1)}`).join(" ");
+        const lastIdx = series.length - 1;
+        const baseBottom = (padT + innerH).toFixed(1);
+        const qntAreaPath = `${qntPath} L ${xOf(lastIdx).toFixed(1)} ${baseBottom} L ${xOf(0).toFixed(1)} ${baseBottom} Z`;
 
         svg.innerHTML = `
+          <defs>
+            <linearGradient id="btQuantAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
           ${grid}
-          <path d="${stdPath}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,3" />
+          <path d="${qntAreaPath}" fill="url(#btQuantAreaGrad)" />
+          <path d="${stdPath}" fill="none" stroke="#94a3b8" stroke-width="1.7" stroke-dasharray="4,3" />
           <path d="${qntPath}" fill="none" stroke="#10b981" stroke-width="2.3" />
+          <circle cx="${xOf(lastIdx).toFixed(1)}" cy="${yOf(series[lastIdx].quant).toFixed(1)}" r="3.5" fill="#10b981" stroke="#070a10" stroke-width="1.5" />
           <text x="${padL}" y="${H - 7}" fill="#64748b" font-size="9" font-family="monospace">Sem 1</text>
-          <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">Sem ${series[series.length - 1].week}</text>
-          <rect x="${padL}" y="4" width="8" height="8" fill="#94a3b8" />
+          <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">Sem ${series[lastIdx].week}</text>
+          <rect x="${padL}" y="4" width="8" height="8" rx="2" fill="#94a3b8" />
           <text x="${padL + 12}" y="11" fill="#94a3b8" font-size="9" font-family="monospace">DCA Estándar</text>
-          <rect x="${padL + 96}" y="4" width="8" height="8" fill="#10b981" />
+          <rect x="${padL + 96}" y="4" width="8" height="8" rx="2" fill="#10b981" />
           <text x="${padL + 108}" y="11" fill="#10b981" font-size="9" font-family="monospace">Quant Z-Score DCA</text>
         `;
       }
@@ -3858,6 +4439,15 @@
           ? data.holdings
           : [];
         $("pfPosCount").textContent = `${positions.length} posiciones`;
+
+        if ($("ribPfVal")) {
+          $("ribPfVal").textContent = fmtEur(value);
+          $("ribPfVal").className = `ribbon-val ${pnlEur >= 0 ? "pos" : "neg"}`;
+          $("ribPfTag").textContent = `${positions.length} POS.`;
+          $("ribPfSub").textContent = positions.length > 0
+            ? `P&L: ${pnlEur >= 0 ? "+" : ""}${fmtEur(pnlEur)} (${pnlPct >= 0 ? "+" : ""}${fmtNum(pnlPct, 2)}%)`
+            : "Registra tu primera compra de 25 €";
+        }
 
         if (positions.length === 0) {
           $("pfPositionsBody").innerHTML = `<tr><td colspan="8" class="empty-note">Sin posiciones abiertas. Registra tu primera compra de 25 € arriba.</td></tr>`;
@@ -4256,6 +4846,11 @@
           setFeedback("Modo En Vivo activado");
           return;
         }
+        if (cmd === "TOKEN" || cmd === "AUTH") {
+          openTokenModal();
+          setFeedback("Control de acceso API (X-API-Token)");
+          return;
+        }
 
         // Match ticker symbol in Monitor (exact match first, then substring)
         const found =
@@ -4272,7 +4867,7 @@
           return;
         }
 
-        setFeedback(`Comando no reconocido: "${cmd}". Prueba ALL, CRYPTO, DCA 25, AGENTS, QUANTUM, BACKTEST, COINBASE, TV, ALERTS, PORTFOLIO, APRENDER.`);
+        setFeedback(`Comando no reconocido: "${cmd}". Prueba ALL, CRYPTO, MACRO, DCA 25, AGENTS, QUANTUM, BACKTEST, PORTFOLIO, TOKEN.`);
       }
 
       /* ------------------------------------------------------------------ */
@@ -4473,8 +5068,16 @@
       });
 
       document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const modal = $("tokenModalBackdrop");
+          if (modal && !modal.hidden) {
+            e.preventDefault();
+            closeTokenModal();
+            return;
+          }
+        }
         const tag = document.activeElement ? document.activeElement.tagName : "";
-        if ((e.key === "/" && tag !== "INPUT" && tag !== "SELECT") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        if ((e.key === "/" && tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
           e.preventDefault();
           $("cmdInput").focus();
           $("cmdInput").select();
@@ -4530,7 +5133,47 @@
       });
 
       if ($("apiTokenBtn")) {
-        $("apiTokenBtn").addEventListener("click", promptApiToken);
+        $("apiTokenBtn").addEventListener("click", openTokenModal);
+      }
+      if ($("tokenModalCloseBtn")) {
+        $("tokenModalCloseBtn").addEventListener("click", closeTokenModal);
+      }
+      if ($("tokenCancelBtn")) {
+        $("tokenCancelBtn").addEventListener("click", closeTokenModal);
+      }
+      if ($("tokenVisibilityBtn")) {
+        $("tokenVisibilityBtn").addEventListener("click", toggleTokenVisibility);
+      }
+      if ($("tokenClearBtn")) {
+        $("tokenClearBtn").addEventListener("click", clearTokenFromModal);
+      }
+      if ($("tokenModalForm")) {
+        $("tokenModalForm").addEventListener("submit", saveTokenFromModal);
+      }
+      if ($("tokenModalBackdrop")) {
+        $("tokenModalBackdrop").addEventListener("click", (e) => {
+          if (e.target === $("tokenModalBackdrop")) {
+            closeTokenModal();
+          }
+        });
+      }
+
+      if ($("ribDcaCard")) {
+        $("ribDcaCard").addEventListener("click", () => {
+          setView("terminal");
+          setQuickButtonActive("DCA 25");
+          highlightPanel("panelDca");
+          setFeedback("Planificador semanal DCA");
+        });
+      }
+      if ($("ribMacroCard")) {
+        $("ribMacroCard").addEventListener("click", () => executeCommand("MACRO"));
+      }
+      if ($("ribFgCard")) {
+        $("ribFgCard").addEventListener("click", () => executeCommand("MACRO"));
+      }
+      if ($("ribPfCard")) {
+        $("ribPfCard").addEventListener("click", () => executeCommand("PORTFOLIO"));
       }
 
       $("weeklySlider").addEventListener("input", (e) => {

@@ -116,6 +116,9 @@ def test_ui_v04_controls_present_in_html(tmp_path: Path) -> None:
     client = _client(tmp_path)
     html = client.get("/").text
     assert 'id="apiTokenBtn"' in html
+    assert 'id="tokenModalBackdrop"' in html
+    assert 'id="tokenModalInput"' in html
+    assert 'id="executiveRibbon"' in html
     assert 'data-cmd="MACRO"' in html
     assert 'id="macroSentimentStrip"' in html
     assert 'id="btSourceBadge"' in html
