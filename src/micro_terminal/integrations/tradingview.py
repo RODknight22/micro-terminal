@@ -7,8 +7,9 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 _TV_SYMBOL_MAP: dict[str, str] = {
     "BTC/EUR": "COINBASE:BTCEUR",
@@ -65,13 +66,23 @@ class TradingViewAlert(BaseModel):
     """Alerta recibida desde webhook de TradingView o generada por estrategia."""
 
     id: int | None = None
-    symbol: str
+    symbol: str = Field(min_length=1, max_length=40)
     action: Literal["BUY", "SELL", "ALERT"] = "ALERT"
-    price: float = 0.0
-    strategy_name: str = "micro-terminal-tv"
-    timeframe: str = "1D"
-    note: str = ""
+    price: float = Field(default=0.0, ge=0.0, le=1_000_000_000.0, allow_inf_nan=False)
+    strategy_name: str = Field(default="micro-terminal-tv", max_length=80)
+    timeframe: str = Field(default="1D", max_length=20)
+    note: str = Field(default="", max_length=400)
     received_at: str = ""
+
+    @field_validator("symbol")
+    @classmethod
+    def _clean_symbol(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned:
+            raise ValueError("symbol no puede estar vacío.")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("symbol contiene caracteres de control no permitidos.")
+        return cleaned
 
 
 class TradingViewSignalsBundle(BaseModel):
@@ -101,7 +112,7 @@ def resolve_tradingview_url(symbol: str) -> str:
         tv_symbol = f"FX:{clean.replace('/', '')}"
     else:
         tv_symbol = clean
-    return f"https://www.tradingview.com/chart/?symbol={tv_symbol}"
+    return f"https://www.tradingview.com/chart/?symbol={quote(tv_symbol, safe=':')}"
 
 
 def resolve_market_info_url(symbol: str, asset_class: str = "") -> str:
@@ -112,11 +123,11 @@ def resolve_market_info_url(symbol: str, asset_class: str = "") -> str:
     if clean == "DE10Y":
         return "https://www.tradingview.com/symbols/TVC-DE10Y/"
     if "/" in clean and (asset_class == "forex" or not clean.endswith("/EUR")):
-        return f"https://finance.yahoo.com/quote/{clean.replace('/', '')}=X"
+        return f"https://finance.yahoo.com/quote/{quote(clean.replace('/', ''), safe='')}=X"
     if clean.endswith("-EUR") or clean.endswith("/EUR"):
         base = clean[:-4].lower()
-        return f"https://www.coingecko.com/en/search?query={base}"
-    return f"https://finance.yahoo.com/quote/{clean}"
+        return f"https://www.coingecko.com/en/search?query={quote(base, safe='')}"
+    return f"https://finance.yahoo.com/quote/{quote(clean, safe='')}"
 
 
 def compute_ema(prices: list[float], period: int = 12) -> float:
@@ -177,6 +188,8 @@ def compute_bollinger_zscore(prices: list[float], period: int = 20) -> float:
     """Calcula el Z-Score del último precio respecto a la media y desviación estándar."""
     if len(prices) < 2:
         return 0.0
+    if period <= 0:
+        period = 20
 
     window = [float(p) for p in (prices[-period:] if len(prices) >= period else prices)]
     mean = sum(window) / len(window)
@@ -259,7 +272,13 @@ class TradingViewWebhookStore:
 
     def _connect(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        return sqlite3.connect(str(self.db_path), timeout=2.0)
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
+        try:
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.Error:
+            pass
+        return conn
 
     def _init_db(self) -> None:
         conn = self._connect()
@@ -285,6 +304,7 @@ class TradingViewWebhookStore:
     def save_alert(self, alert: TradingViewAlert) -> TradingViewAlert:
         """Guarda una alerta en SQLite y devuelve el registro con id y timestamp."""
         received_at = alert.received_at.strip() or datetime.now(UTC).isoformat()
+        clean_symbol = alert.symbol.strip().upper()
         conn = self._connect()
         try:
             cursor = conn.execute(
@@ -293,12 +313,12 @@ class TradingViewWebhookStore:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    alert.symbol,
+                    clean_symbol,
                     alert.action,
                     float(alert.price),
-                    alert.strategy_name,
-                    alert.timeframe,
-                    alert.note,
+                    alert.strategy_name.strip() or "micro-terminal-tv",
+                    alert.timeframe.strip() or "1D",
+                    alert.note.strip(),
                     received_at,
                 ),
             )
@@ -307,11 +327,13 @@ class TradingViewWebhookStore:
         finally:
             conn.close()
 
-        return alert.model_copy(update={"id": row_id, "received_at": received_at})
+        return alert.model_copy(
+            update={"id": row_id, "symbol": clean_symbol, "received_at": received_at}
+        )
 
     def list_recent(self, limit: int = 20) -> list[TradingViewAlert]:
         """Lista las alertas más recientes ordenadas de la última a la más antigua."""
-        safe_limit = max(1, int(limit))
+        safe_limit = min(500, max(1, int(limit)))
         conn = self._connect()
         try:
             rows = conn.execute(

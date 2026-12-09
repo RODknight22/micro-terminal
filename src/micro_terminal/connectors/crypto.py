@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 
 from micro_terminal.connectors.base import AssetQuote, SQLiteQuoteCache
 
@@ -80,10 +81,15 @@ class CryptoConnector:
                 resp = await client.get(COINBASE_STATS_URL.format(product_id=product_id))
                 resp.raise_for_status()
                 data = resp.json()
-                last_price = float(data["last"])
-                open_price = float(data.get("open") or last_price)
-                if last_price <= 0:
+                if not isinstance(data, dict):
                     return None
+                last_price = float(data["last"])
+                open_raw = data.get("open")
+                open_price = float(open_raw) if open_raw is not None else last_price
+                if not math.isfinite(last_price) or last_price <= 0:
+                    return None
+                if not math.isfinite(open_price) or open_price <= 0:
+                    open_price = last_price
                 chg = ((last_price - open_price) / open_price * 100.0) if open_price > 0 else 0.0
                 fb = fallback_by_symbol[symbol]
                 return AssetQuote(
@@ -125,38 +131,43 @@ class CryptoConnector:
         try:
             async with httpx.AsyncClient(timeout=2.5) as client:
                 try:
-                    response = await client.get(COINGECKO_URL)
+                    response = await client.get(COINGECKO_URL, timeout=1.5)
                     response.raise_for_status()
                     payload = response.json()
-
-                    quotes: list[AssetQuote] = []
-                    fallback_by_symbol = {q.symbol: q for q in _fallback_quotes()}
-                    for coin_id, (symbol, name, _) in _ASSET_META.items():
-                        coin_data = payload.get(coin_id)
-                        if not isinstance(coin_data, dict) or "eur" not in coin_data:
-                            continue
-                        price_eur = round(float(coin_data["eur"]), 2)
-                        change_24h = round(float(coin_data.get("eur_24h_change", 0.0)), 2)
-                        fb = fallback_by_symbol[symbol]
-                        quotes.append(
-                            AssetQuote(
-                                symbol=symbol,
-                                name=name,
-                                asset_class="crypto",
-                                price_eur=price_eur,
-                                change_24h_pct=change_24h,
-                                yield_pct=fb.yield_pct,
-                                min_order_eur=1.0,
-                                fee_hint=fb.fee_hint,
-                                source="coingecko-live",
-                                is_live=True,
+                    if isinstance(payload, dict):
+                        quotes: list[AssetQuote] = []
+                        fallback_by_symbol = {q.symbol: q for q in _fallback_quotes()}
+                        for coin_id, (symbol, name, _) in _ASSET_META.items():
+                            coin_data = payload.get(coin_id)
+                            if not isinstance(coin_data, dict) or coin_data.get("eur") is None:
+                                continue
+                            raw_price = float(coin_data["eur"])
+                            if not math.isfinite(raw_price) or raw_price <= 0:
+                                continue
+                            raw_chg = coin_data.get("eur_24h_change")
+                            chg_val = float(raw_chg) if raw_chg is not None else 0.0
+                            if not math.isfinite(chg_val):
+                                chg_val = 0.0
+                            fb = fallback_by_symbol[symbol]
+                            quotes.append(
+                                AssetQuote(
+                                    symbol=symbol,
+                                    name=name,
+                                    asset_class="crypto",
+                                    price_eur=round(raw_price, 2),
+                                    change_24h_pct=round(chg_val, 2),
+                                    yield_pct=fb.yield_pct,
+                                    min_order_eur=1.0,
+                                    fee_hint=fb.fee_hint,
+                                    source="coingecko-live",
+                                    is_live=True,
+                                )
                             )
-                        )
 
-                    if len(quotes) == len(_ASSET_META):
-                        if self.cache is not None:
-                            self.cache.set(CACHE_KEY, [q.model_dump() for q in quotes])
-                        return quotes
+                        if len(quotes) == len(_ASSET_META):
+                            if self.cache is not None:
+                                self.cache.set(CACHE_KEY, [q.model_dump() for q in quotes])
+                            return quotes
                 except Exception:
                     pass
 

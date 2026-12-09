@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import time
 from pathlib import Path
 from typing import Any, Literal, Protocol
+from urllib.parse import urlparse
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 
 class AssetQuote(BaseModel):
@@ -17,15 +19,26 @@ class AssetQuote(BaseModel):
     symbol: str
     name: str
     asset_class: Literal["crypto", "equities", "forex", "bonds", "real_estate"]
-    price_eur: float
-    change_24h_pct: float
-    yield_pct: float | None = None
-    min_order_eur: float = 1.0
+    price_eur: float = Field(gt=0.0, allow_inf_nan=False)
+    change_24h_pct: float = Field(allow_inf_nan=False)
+    yield_pct: float | None = Field(default=None, allow_inf_nan=False)
+    min_order_eur: float = Field(default=1.0, ge=0.0, allow_inf_nan=False)
     fee_hint: str = "0% fraccionado / ETF"
     source: str
     is_live: bool = False
     tradingview_url: str = ""
     info_url: str = ""
+
+    @field_validator("tradingview_url", "info_url")
+    @classmethod
+    def _validate_external_url(cls, value: str) -> str:
+        clean = (value or "").strip()
+        if not clean:
+            return ""
+        parsed = urlparse(clean)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("URL externa debe usar esquema http(s) válido.")
+        return clean
 
 
 class SQLiteQuoteCache:
@@ -38,10 +51,39 @@ class SQLiteQuoteCache:
 
     def _connect(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        return sqlite3.connect(str(self.db_path), timeout=2.0)
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
+        try:
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.Error:
+            pass
+        return conn
 
     def _init_db(self) -> None:
         try:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS quote_cache (
+                        key TEXT PRIMARY KEY,
+                        payload TEXT NOT NULL,
+                        updated_at REAL NOT NULL
+                    )
+                    """
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.DatabaseError:
+            self._reset_corrupt_db()
+        except Exception:
+            return
+
+    def _reset_corrupt_db(self) -> None:
+        try:
+            if self.db_path.exists():
+                self.db_path.unlink(missing_ok=True)
             conn = self._connect()
             try:
                 conn.execute(
@@ -77,17 +119,21 @@ class SQLiteQuoteCache:
                 return None
 
             payload_str, updated_at = row
-            if (time.time() - float(updated_at)) > self.ttl_sec:
+            ts = float(updated_at)
+            if not math.isfinite(ts) or (time.time() - ts) > self.ttl_sec:
                 return None
 
             return json.loads(payload_str)
+        except sqlite3.DatabaseError:
+            self._reset_corrupt_db()
+            return None
         except Exception:
             return None
 
     def set(self, key: str, value: Any) -> None:
         """Persiste un valor serializable en JSON ignorando cualquier error de disco."""
         try:
-            serialized = json.dumps(value, ensure_ascii=False)
+            serialized = json.dumps(value, ensure_ascii=False, allow_nan=False)
             now = time.time()
             conn = self._connect()
             try:
@@ -104,6 +150,8 @@ class SQLiteQuoteCache:
                 conn.commit()
             finally:
                 conn.close()
+        except sqlite3.DatabaseError:
+            self._reset_corrupt_db()
         except Exception:
             return
 

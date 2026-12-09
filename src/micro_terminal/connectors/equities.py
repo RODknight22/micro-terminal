@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 
 from micro_terminal.connectors.base import AssetQuote, SQLiteQuoteCache
 
@@ -13,8 +14,6 @@ except ImportError:  # pragma: no cover
 
 CACHE_KEY = "equities:quotes:v1"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=2d"
-
-_FALLBACK_EUR_PER_USD = 1.0 / 1.0845
 
 
 def _fallback_quotes() -> list[AssetQuote]:
@@ -90,6 +89,8 @@ _FALLBACK_FX_RATES: dict[str, float] = {
 
 def _convert_to_eur(price: float, raw_currency: str, fx_rates: dict[str, float]) -> float | None:
     """Convierte precios desde EUR, USD, GBP o peniques LSE (GBp/GBX) a EUR."""
+    if not math.isfinite(price) or price <= 0:
+        return None
     if raw_currency in {"GBp", "GBX"}:
         gbp_per_eur = fx_rates.get("GBP", _FALLBACK_FX_RATES["GBP"])
         return (price / 100.0) / gbp_per_eur if gbp_per_eur > 0 else None
@@ -125,11 +126,17 @@ class EquitiesConnector:
             result = data["chart"]["result"][0]
             meta = result["meta"]
             price = float(meta["regularMarketPrice"])
-            prev_close = float(meta.get("chartPreviousClose") or price)
+            raw_prev = meta.get("previousClose") or meta.get("chartPreviousClose") or price
+            prev_close = float(raw_prev)
             raw_currency = str(meta.get("currency", "EUR"))
 
+            if not math.isfinite(price) or price <= 0:
+                return fallback
+            if not math.isfinite(prev_close) or prev_close <= 0:
+                prev_close = price
+
             price_eur = _convert_to_eur(price, raw_currency, fx_rates)
-            if price_eur is None or price_eur <= 0:
+            if price_eur is None or not math.isfinite(price_eur) or price_eur <= 0:
                 return fallback
 
             change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
@@ -173,7 +180,7 @@ class EquitiesConnector:
                     *(self._fetch_single_yahoo(client, fb, rates) for fb in fallbacks)
                 )
             result = list(quotes)
-            if any(q.is_live for q in result) and self.cache is not None:
+            if all(q.is_live for q in result) and self.cache is not None:
                 self.cache.set(CACHE_KEY, [q.model_dump() for q in result])
             return result
         except Exception:
