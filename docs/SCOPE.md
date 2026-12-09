@@ -37,7 +37,7 @@ En lugar de dividir 25 € en 5 compras minúsculas de 5 € cada lunes:
 
 ## 5. Hoja de Ruta (Gitflow)
 
-- **v0.1.0 (Base actual)**: Estructura Gitflow, 5 conectores EUR con caché SQLite y fallback, motor DCA 25 €/sem, enjambre de 6 micro-agentes (`Hydrogen` / `Ollama` / `Quant`) y Terminal Web Bloomberg de 4 paneles.
-- **v0.2.0 (`feature/sqlite-portfolio-ledger`, `feature/live-market-feeds`)**: Registro real de tus compras semanales en SQLite + sincronización automática en vivo de precios y curva BCE.
-- **v0.3.0**: Backtesting histórico de tu estrategia de 25 €/sem, alertas de umbral por consola/Telegram y comparador real de comisiones por bróker.
-- **v1.0.0**: Apertura como repositorio **Open Source** público bajo licencia MIT.
+- **v0.1.0**: Estructura Gitflow, 5 conectores EUR con caché SQLite y fallback, motor DCA 25 €/sem, enjambre de 6 micro-agentes (`Hydrogen` / `Ollama` / `Quant`) y Terminal Web Bloomberg base.
+- **v0.2.0**: Conector Coinbase Exchange + comparador Simple vs Advanced, indicadores RSI/EMA/Z-Score y Webhooks TradingView, Laboratorio Quant & Quantum (`Monte Carlo Step-Up`, `Quarter-Kelly Barbell`, `Solver QUBO/Ising`) y Academia práctica de Bienes Raíces.
+- **v0.3.0 (Release actual)**: Libro contable personal en SQLite con exportación CSV integrado con rotación DCA, Backtester semanal `DCA Estándar` vs `Quant Z-Score DCA`, y Terminal Web unificada de 3 vistas (`TERMINAL`, `QUANTUM & BACKTEST`, `CARTERA & ACADEMIA`).
+- **v1.0.0**: Sincronización en vivo programada (`feature/live-market-feeds`), alertas automáticas y apertura como repositorio **Open Source** público bajo licencia MIT.
