@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from pydantic import BaseModel
 
 from micro_terminal.connectors.base import AssetQuote, SQLiteQuoteCache
@@ -11,10 +13,12 @@ try:
 except ImportError:  # pragma: no cover
     httpx = None  # type: ignore[assignment]
 
-ECB_10Y_URL = (
+ECB_TENOR_URL = (
     "https://data-api.ecb.europa.eu/service/data/YC/"
-    "B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?lastNObservations=1&format=jsondata"
+    "B.U2.EUR.4F.G_N_A.SV_C_YM.SR_{maturity}?lastNObservations=1&format=jsondata"
 )
+ECB_10Y_URL = ECB_TENOR_URL.format(maturity="10Y")
+YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=2d"
 QUOTES_CACHE_KEY = "bonds:quotes:v1"
 CURVE_CACHE_KEY = "bonds:curve:v1"
 
@@ -105,27 +109,56 @@ class BondsConnector:
     def __init__(self, cache: SQLiteQuoteCache | None = None) -> None:
         self.cache = cache
 
+    async def _fetch_ecb_tenor(self, client: httpx.AsyncClient, maturity: str) -> float | None:
+        try:
+            response = await client.get(
+                ECB_TENOR_URL.format(maturity=maturity),
+                headers={"Accept": "application/vnd.sdmx.data+json;version=1.0.0-wd"},
+            )
+            response.raise_for_status()
+            return _extract_ecb_obs(response.json())
+        except Exception:
+            return None
+
     async def _fetch_live_10y_yield(self) -> float | None:
         if httpx is None:
             return None
         try:
             async with httpx.AsyncClient(timeout=2.5) as client:
-                response = await client.get(
-                    ECB_10Y_URL,
-                    headers={"Accept": "application/vnd.sdmx.data+json;version=1.0.0-wd"},
-                )
-                response.raise_for_status()
-                payload = response.json()
-            return _extract_ecb_obs(payload)
+                return await self._fetch_ecb_tenor(client, "10Y")
         except Exception:
             return None
 
-    async def fetch_quotes(self, live: bool = False) -> list[AssetQuote]:
+    async def _fetch_etf_yahoo(self, client: httpx.AsyncClient, fallback: AssetQuote) -> AssetQuote:
+        try:
+            resp = await client.get(
+                YAHOO_CHART_URL.format(symbol=fallback.symbol),
+                headers={"User-Agent": "micro-terminal/0.4"},
+            )
+            resp.raise_for_status()
+            meta = resp.json()["chart"]["result"][0]["meta"]
+            price = float(meta["regularMarketPrice"])
+            prev_close = float(meta.get("chartPreviousClose") or price)
+            if str(meta.get("currency", "EUR")).upper() != "EUR" or price <= 0:
+                return fallback
+            change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
+            return fallback.model_copy(
+                update={
+                    "price_eur": round(price, 2),
+                    "change_24h_pct": round(change_pct, 2),
+                    "source": "yahoo-chart-live",
+                    "is_live": True,
+                }
+            )
+        except Exception:
+            return fallback
+
+    async def fetch_quotes(self, live: bool = False, force_refresh: bool = False) -> list[AssetQuote]:
         """Obtiene XEON.DE, EUNH.DE y referencia DE10Y en EUR."""
         if not live:
             return _fallback_quotes()
 
-        if self.cache is not None:
+        if self.cache is not None and not force_refresh:
             cached = self.cache.get(QUOTES_CACHE_KEY)
             if isinstance(cached, list) and cached:
                 try:
@@ -133,27 +166,37 @@ class BondsConnector:
                 except Exception:
                     pass
 
-        live_10y = await self._fetch_live_10y_yield()
-        if live_10y is not None:
-            quotes = _fallback_quotes(ten_year_yield=live_10y)
-            updated = [
-                q.model_copy(update={"source": "ecb-sdmx-live", "is_live": True})
-                if q.symbol == "DE10Y"
-                else q
-                for q in quotes
-            ]
-            if self.cache is not None:
+        if httpx is None:
+            return _fallback_quotes()
+
+        fallbacks = _fallback_quotes()
+        try:
+            async with httpx.AsyncClient(timeout=2.5) as client:
+                xeon, eunh, live_10y = await asyncio.gather(
+                    self._fetch_etf_yahoo(client, fallbacks[0]),
+                    self._fetch_etf_yahoo(client, fallbacks[1]),
+                    self._fetch_ecb_tenor(client, "10Y"),
+                )
+            de10y = fallbacks[2]
+            if live_10y is not None:
+                de10y = de10y.model_copy(
+                    update={"yield_pct": round(live_10y, 2), "source": "ecb-sdmx-live", "is_live": True}
+                )
+            updated = [xeon, eunh, de10y]
+            if any(q.is_live for q in updated) and self.cache is not None:
                 self.cache.set(QUOTES_CACHE_KEY, [q.model_dump() for q in updated])
             return updated
+        except Exception:
+            return fallbacks
 
-        return _fallback_quotes()
-
-    async def fetch_yield_curve(self, live: bool = False) -> list[YieldCurvePoint]:
+    async def fetch_yield_curve(
+        self, live: bool = False, force_refresh: bool = False
+    ) -> list[YieldCurvePoint]:
         """Devuelve puntos de la curva soberana Eurozona para 3M, 1Y, 2Y, 5Y, 10Y y 30Y."""
         if not live:
             return _fallback_curve()
 
-        if self.cache is not None:
+        if self.cache is not None and not force_refresh:
             cached = self.cache.get(CURVE_CACHE_KEY)
             if isinstance(cached, list) and cached:
                 try:
@@ -161,15 +204,25 @@ class BondsConnector:
                 except Exception:
                     pass
 
-        live_10y = await self._fetch_live_10y_yield()
         curve = _fallback_curve()
-        if live_10y is not None:
-            curve = [
-                YieldCurvePoint(maturity="10Y", yield_pct=live_10y)
-                if pt.maturity == "10Y"
-                else pt
-                for pt in curve
-            ]
-            if self.cache is not None:
-                self.cache.set(CURVE_CACHE_KEY, [pt.model_dump() for pt in curve])
-        return curve
+        if httpx is None:
+            return curve
+
+        try:
+            async with httpx.AsyncClient(timeout=2.5) as client:
+                live_values = await asyncio.gather(
+                    *(self._fetch_ecb_tenor(client, pt.maturity) for pt in curve)
+                )
+            any_live = False
+            updated_curve: list[YieldCurvePoint] = []
+            for pt, live_val in zip(curve, live_values):
+                if live_val is not None:
+                    any_live = True
+                    updated_curve.append(YieldCurvePoint(maturity=pt.maturity, yield_pct=live_val))
+                else:
+                    updated_curve.append(pt)
+            if any_live and self.cache is not None:
+                self.cache.set(CURVE_CACHE_KEY, [pt.model_dump() for pt in updated_curve])
+            return updated_curve
+        except Exception:
+            return curve

@@ -18,9 +18,11 @@ class Settings:
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:3b"
     cache_ttl_sec: int = 300
+    live_default: bool = False
     cache_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "cache.db"
     webhooks_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "webhooks.db"
     portfolio_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "portfolio.db"
+    alerts_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "alerts.db"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,6 +38,13 @@ class Settings:
             cache_ttl_sec = max(0, int(raw_ttl))
         except ValueError:
             cache_ttl_sec = 300
+
+        live_default = os.getenv("MICRO_TERMINAL_LIVE_DEFAULT", "false").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
 
         cache_path_env = os.getenv("MICRO_TERMINAL_CACHE_DB")
         cache_db_path = (
@@ -58,6 +67,13 @@ class Settings:
             else Path.home() / ".cache" / "micro_terminal" / "portfolio.db"
         )
 
+        alerts_path_env = os.getenv("MICRO_TERMINAL_ALERTS_DB")
+        alerts_db_path = (
+            Path(alerts_path_env)
+            if alerts_path_env
+            else Path.home() / ".cache" / "micro_terminal" / "alerts.db"
+        )
+
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or None
 
         return cls(
@@ -69,9 +85,11 @@ class Settings:
             ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/"),
             ollama_model=os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip() or "qwen2.5:3b",
             cache_ttl_sec=cache_ttl_sec,
+            live_default=live_default,
             cache_db_path=cache_db_path,
             webhooks_db_path=webhooks_db_path,
             portfolio_db_path=portfolio_db_path,
+            alerts_db_path=alerts_db_path,
         )
 
     def resolved_provider_mode(self) -> str:
