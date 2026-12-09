@@ -19,6 +19,7 @@ class Settings:
     ollama_model: str = "qwen2.5:3b"
     cache_ttl_sec: int = 300
     cache_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "cache.db"
+    webhooks_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "webhooks.db"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -42,6 +43,13 @@ class Settings:
             else Path.home() / ".cache" / "micro_terminal" / "cache.db"
         )
 
+        webhooks_path_env = os.getenv("MICRO_TERMINAL_WEBHOOKS_DB")
+        webhooks_db_path = (
+            Path(webhooks_path_env)
+            if webhooks_path_env
+            else Path.home() / ".cache" / "micro_terminal" / "webhooks.db"
+        )
+
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or None
 
         return cls(
@@ -54,6 +62,7 @@ class Settings:
             ollama_model=os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip() or "qwen2.5:3b",
             cache_ttl_sec=cache_ttl_sec,
             cache_db_path=cache_db_path,
+            webhooks_db_path=webhooks_db_path,
         )
 
     def resolved_provider_mode(self) -> str:

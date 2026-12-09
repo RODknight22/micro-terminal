@@ -5,15 +5,24 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from micro_terminal import __version__
+from micro_terminal.academy import AcademyCatalog, get_academy_catalog
 from micro_terminal.agents import SwarmBriefing, run_swarm_briefing
 from micro_terminal.config import Settings
 from micro_terminal.connectors import MarketSnapshot, fetch_market_snapshot
+from micro_terminal.connectors.coinbase import CoinbaseConnector, CoinbaseSpreadReport
 from micro_terminal.dca import WeeklyPlan, build_weekly_plan
+from micro_terminal.integrations import (
+    TradingViewAlert,
+    TradingViewSignalsBundle,
+    TradingViewWebhookStore,
+    build_default_tv_signals,
+)
+from micro_terminal.quant import QuantumLabReport, run_quantum_lab
 
 _UI_INDEX_PATH = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 
@@ -33,6 +42,33 @@ class BriefingRequest(DcaPlanRequest):
     """Parámetros de entrada para ejecutar el briefing del enjambre de agentes."""
 
     live: bool = False
+
+
+class TradingViewWebhookRequest(BaseModel):
+    """Carga útil recibida desde una alerta Webhook de TradingView."""
+
+    symbol: str = Field(min_length=1, max_length=40)
+    action: Literal["BUY", "SELL", "ALERT"] = "ALERT"
+    price: float = Field(default=0.0, ge=0.0)
+    strategy_name: str = Field(default="micro-terminal-tv", max_length=80)
+    timeframe: str = Field(default="1D", max_length=20)
+    note: str = Field(default="", max_length=400)
+
+
+class QuantLabRequest(BaseModel):
+    """Parámetros configurables para Monte Carlo, Kelly Barbell y Solver QUBO."""
+
+    weekly_eur: float = Field(default=25.0, ge=1.0, le=10000.0)
+    years: int = Field(default=25, ge=1, le=50)
+    annual_step_up_pct: float = Field(default=15.0, ge=0.0, le=50.0)
+    expected_return_pct: float = Field(default=9.0, ge=0.0, le=40.0)
+    annual_vol_pct: float = Field(default=16.0, ge=1.0, le=100.0)
+    paths: int = Field(default=400, ge=50, le=2000)
+    win_prob: float = Field(default=0.56, gt=0.0, lt=1.0)
+    win_loss_ratio: float = Field(default=1.6, gt=0.1, le=20.0)
+    kelly_fraction: float = Field(default=0.25, gt=0.0, le=1.0)
+    risk_aversion: float = Field(default=0.5, ge=0.0, le=10.0)
+    k_assets: int = Field(default=3, ge=1, le=5)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -89,6 +125,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             current_holdings=payload.current_holdings,
         )
         return await run_swarm_briefing(snapshot, plan, settings=cfg)
+
+    @application.get("/api/coinbase/spread")
+    async def get_coinbase_spread(
+        live: bool = False,
+        order_eur: float = Query(default=25.0, ge=1.0, le=10000.0),
+    ) -> CoinbaseSpreadReport:
+        connector = CoinbaseConnector()
+        return await connector.fetch_spread_report(live=live, order_eur=order_eur)
+
+    @application.get("/api/tradingview/signals")
+    async def get_tradingview_signals(
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> TradingViewSignalsBundle:
+        store = TradingViewWebhookStore(cfg.webhooks_db_path)
+        return TradingViewSignalsBundle(
+            summaries=build_default_tv_signals(),
+            recent_alerts=store.list_recent(limit=limit),
+        )
+
+    @application.post("/api/webhooks/tradingview")
+    async def receive_tradingview_webhook(
+        payload: TradingViewWebhookRequest,
+    ) -> TradingViewAlert:
+        store = TradingViewWebhookStore(cfg.webhooks_db_path)
+        alert = TradingViewAlert(
+            symbol=payload.symbol,
+            action=payload.action,
+            price=payload.price,
+            strategy_name=payload.strategy_name,
+            timeframe=payload.timeframe,
+            note=payload.note,
+        )
+        return store.save_alert(alert)
+
+    @application.get("/api/webhooks/tradingview")
+    async def list_tradingview_webhooks(
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> list[TradingViewAlert]:
+        store = TradingViewWebhookStore(cfg.webhooks_db_path)
+        return store.list_recent(limit=limit)
+
+    @application.post("/api/quant/lab")
+    async def compute_quant_lab(payload: QuantLabRequest) -> QuantumLabReport:
+        return run_quantum_lab(
+            weekly_eur=payload.weekly_eur,
+            years=payload.years,
+            annual_step_up_pct=payload.annual_step_up_pct,
+            expected_return_pct=payload.expected_return_pct,
+            annual_vol_pct=payload.annual_vol_pct,
+            paths=payload.paths,
+            win_prob=payload.win_prob,
+            win_loss_ratio=payload.win_loss_ratio,
+            kelly_fraction=payload.kelly_fraction,
+            risk_aversion=payload.risk_aversion,
+            k_assets=payload.k_assets,
+        )
+
+    @application.get("/api/academy/lessons")
+    async def get_academy_lessons() -> AcademyCatalog:
+        return get_academy_catalog()
 
     @application.get("/", response_class=HTMLResponse)
     async def serve_terminal_ui() -> HTMLResponse:
