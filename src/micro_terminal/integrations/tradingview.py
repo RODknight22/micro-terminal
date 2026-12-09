@@ -7,8 +7,9 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 _TV_SYMBOL_MAP: dict[str, str] = {
     "BTC/EUR": "COINBASE:BTCEUR",
@@ -19,8 +20,30 @@ _TV_SYMBOL_MAP: dict[str, str] = {
     "SOL-EUR": "COINBASE:SOLEUR",
     "VWCE.DE": "XETR:VWCE",
     "XEON.DE": "XETR:XEON",
+    "EUNH.DE": "XETR:EUNH",
+    "CSPX.L": "LSE:CSPX",
+    "IWDP.L": "LSE:IWDP",
+    "MEUD.PA": "EURONEXT:MEUD",
+    "ASML.AS": "EURONEXT:ASML",
     "MRL.MC": "BME:MRL",
+    "COL.MC": "BME:COL",
+    "MSFT": "NASDAQ:MSFT",
+    "O": "NYSE:O",
+    "DE10Y": "TVC:DE10Y",
     "EUR/USD": "FX:EURUSD",
+    "EUR/GBP": "FX:EURGBP",
+    "EUR/CHF": "FX:EURCHF",
+    "EUR/JPY": "FX:EURJPY",
+    "EUR/MXN": "FX:EURMXN",
+}
+
+_COINGECKO_SLUG_MAP: dict[str, str] = {
+    "BTC/EUR": "bitcoin",
+    "BTC-EUR": "bitcoin",
+    "ETH/EUR": "ethereum",
+    "ETH-EUR": "ethereum",
+    "SOL/EUR": "solana",
+    "SOL-EUR": "solana",
 }
 
 
@@ -43,13 +66,23 @@ class TradingViewAlert(BaseModel):
     """Alerta recibida desde webhook de TradingView o generada por estrategia."""
 
     id: int | None = None
-    symbol: str
+    symbol: str = Field(min_length=1, max_length=40)
     action: Literal["BUY", "SELL", "ALERT"] = "ALERT"
-    price: float = 0.0
-    strategy_name: str = "micro-terminal-tv"
-    timeframe: str = "1D"
-    note: str = ""
+    price: float = Field(default=0.0, ge=0.0, le=1_000_000_000.0, allow_inf_nan=False)
+    strategy_name: str = Field(default="micro-terminal-tv", max_length=80)
+    timeframe: str = Field(default="1D", max_length=20)
+    note: str = Field(default="", max_length=400)
     received_at: str = ""
+
+    @field_validator("symbol")
+    @classmethod
+    def _clean_symbol(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned:
+            raise ValueError("symbol no puede estar vacío.")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("symbol contiene caracteres de control no permitidos.")
+        return cleaned
 
 
 class TradingViewSignalsBundle(BaseModel):
@@ -68,6 +101,10 @@ def resolve_tradingview_url(symbol: str) -> str:
         tv_symbol = f"XETR:{clean[:-3]}"
     elif clean.endswith(".MC"):
         tv_symbol = f"BME:{clean[:-3]}"
+    elif clean.endswith(".L"):
+        tv_symbol = f"LSE:{clean[:-2]}"
+    elif clean.endswith(".PA") or clean.endswith(".AS"):
+        tv_symbol = f"EURONEXT:{clean[:-3]}"
     elif clean.endswith("-EUR") or clean.endswith("/EUR"):
         base = clean[:-4]
         tv_symbol = f"COINBASE:{base}EUR"
@@ -75,7 +112,22 @@ def resolve_tradingview_url(symbol: str) -> str:
         tv_symbol = f"FX:{clean.replace('/', '')}"
     else:
         tv_symbol = clean
-    return f"https://www.tradingview.com/chart/?symbol={tv_symbol}"
+    return f"https://www.tradingview.com/chart/?symbol={quote(tv_symbol, safe=':')}"
+
+
+def resolve_market_info_url(symbol: str, asset_class: str = "") -> str:
+    """Devuelve una URL pública de ficha de activo (CoinGecko, Yahoo Finance o TradingView)."""
+    clean = symbol.strip().upper()
+    if clean in _COINGECKO_SLUG_MAP:
+        return f"https://www.coingecko.com/en/coins/{_COINGECKO_SLUG_MAP[clean]}"
+    if clean == "DE10Y":
+        return "https://www.tradingview.com/symbols/TVC-DE10Y/"
+    if "/" in clean and (asset_class == "forex" or not clean.endswith("/EUR")):
+        return f"https://finance.yahoo.com/quote/{quote(clean.replace('/', ''), safe='')}=X"
+    if clean.endswith("-EUR") or clean.endswith("/EUR"):
+        base = clean[:-4].lower()
+        return f"https://www.coingecko.com/en/search?query={quote(base, safe='')}"
+    return f"https://finance.yahoo.com/quote/{quote(clean, safe='')}"
 
 
 def compute_ema(prices: list[float], period: int = 12) -> float:
@@ -136,6 +188,8 @@ def compute_bollinger_zscore(prices: list[float], period: int = 20) -> float:
     """Calcula el Z-Score del último precio respecto a la media y desviación estándar."""
     if len(prices) < 2:
         return 0.0
+    if period <= 0:
+        period = 20
 
     window = [float(p) for p in (prices[-period:] if len(prices) >= period else prices)]
     mean = sum(window) / len(window)
@@ -218,7 +272,13 @@ class TradingViewWebhookStore:
 
     def _connect(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        return sqlite3.connect(str(self.db_path), timeout=2.0)
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
+        try:
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.Error:
+            pass
+        return conn
 
     def _init_db(self) -> None:
         conn = self._connect()
@@ -244,6 +304,7 @@ class TradingViewWebhookStore:
     def save_alert(self, alert: TradingViewAlert) -> TradingViewAlert:
         """Guarda una alerta en SQLite y devuelve el registro con id y timestamp."""
         received_at = alert.received_at.strip() or datetime.now(UTC).isoformat()
+        clean_symbol = alert.symbol.strip().upper()
         conn = self._connect()
         try:
             cursor = conn.execute(
@@ -252,12 +313,12 @@ class TradingViewWebhookStore:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    alert.symbol,
+                    clean_symbol,
                     alert.action,
                     float(alert.price),
-                    alert.strategy_name,
-                    alert.timeframe,
-                    alert.note,
+                    alert.strategy_name.strip() or "micro-terminal-tv",
+                    alert.timeframe.strip() or "1D",
+                    alert.note.strip(),
                     received_at,
                 ),
             )
@@ -266,11 +327,13 @@ class TradingViewWebhookStore:
         finally:
             conn.close()
 
-        return alert.model_copy(update={"id": row_id, "received_at": received_at})
+        return alert.model_copy(
+            update={"id": row_id, "symbol": clean_symbol, "received_at": received_at}
+        )
 
     def list_recent(self, limit: int = 20) -> list[TradingViewAlert]:
         """Lista las alertas más recientes ordenadas de la última a la más antigua."""
-        safe_limit = max(1, int(limit))
+        safe_limit = min(500, max(1, int(limit)))
         conn = self._connect()
         try:
             rows = conn.execute(
@@ -346,9 +409,44 @@ def default_demo_series() -> dict[str, list[float]]:
     }
 
 
-def build_default_tv_signals() -> list[TechnicalSummary]:
-    """Genera los resúmenes técnicos TradingView por defecto para los 5 activos núcleo."""
-    return [
-        build_tv_technical_summary(symbol, prices)
-        for symbol, prices in default_demo_series().items()
-    ]
+def build_default_tv_signals(
+    price_overrides: dict[str, float] | None = None,
+    series_overrides: dict[str, list[float]] | None = None,
+) -> list[TechnicalSummary]:
+    """Genera los resúmenes técnicos TradingView para los 5 activos núcleo.
+
+    Si se pasan `series_overrides` con al menos 15 precios positivos para un símbolo
+    (búsqueda insensible a mayúsculas), sustituye la serie demo por la serie real.
+    Si se pasan `price_overrides` (precios en vivo), sustituye el último cierre
+    ajustando suavemente la serie para que RSI y Z-Score reflejen el precio real.
+    """
+    overrides = {
+        k.strip().upper(): float(v)
+        for k, v in (price_overrides or {}).items()
+        if v is not None and math.isfinite(float(v)) and float(v) > 0.0
+    }
+    series_map: dict[str, list[float]] = {}
+    for key, raw_series in (series_overrides or {}).items():
+        if not raw_series:
+            continue
+        clean_series = [
+            float(p)
+            for p in raw_series
+            if p is not None and math.isfinite(float(p)) and float(p) > 0.0
+        ]
+        if len(clean_series) >= 15:
+            series_map[key.strip().upper()] = clean_series
+
+    summaries: list[TechnicalSummary] = []
+    for symbol, prices in default_demo_series().items():
+        series = list(series_map.get(symbol.upper(), prices))
+        live_price = overrides.get(symbol.upper())
+        if live_price is not None and series and series[-1] > 0:
+            # Escalado suave solo si el precio en vivo difiere mucho de la serie base
+            ratio = live_price / series[-1]
+            if ratio < 0.7 or ratio > 1.3:
+                series = [round(p * ratio, 4) for p in series[:-1]] + [round(live_price, 4)]
+            else:
+                series[-1] = round(live_price, 4)
+        summaries.append(build_tv_technical_summary(symbol, series))
+    return summaries

@@ -24,23 +24,27 @@ Puedes escribir comandos rápidos arriba (pulsa `/` o `Ctrl+K` para enfocar) o h
 - `ALL` — Vista global de los 5 mercados en EUR
 - `CRYPTO` — Criptomonedas (`BTC/EUR`, `ETH/EUR`, `SOL/EUR`)
 - `STOCKS` — Acciones y ETFs globales fraccionables (`VWCE.DE`, `CSPX.L`, `ASML.AS`, `MSFT`)
-- `FX` — Divisas del BCE (`EUR/USD`, `EUR/GBP`, `EUR/CHF`, `EUR/JPY`, `EUR/MXN`)
+- `FX` — Divisas del BCE (`EUR/USD`, `EUR/GBP`, `EUR/CHF`, `EUR/JPY`, `EUR/MXN`) con variación 24h real
 - `BONDS` — Curva de tipos Eurozona BCE + `XEON.DE` / `EUNH.DE`
 - `REIT` — Bienes raíces cotizados (`MRL.MC`, `COL.MC`, `O`, `IWDP.L`) + spread vs Bono 10Y
+- `MACRO` — Indicadores BCE (`HICP YoY`, tipo de depósito, tipo real neto, `Euríbor 12M`, `FRED` opcional) + índice `Fear & Greed` contrarian
 - `DCA 25` — Planificador de 25 €/semana con Escudo Anti-Comisiones y rebalanceo con cartera real SQLite
 - `AGENTS` — Ejecutar briefing de los 6 micro-agentes especialistas
 - `QUANTUM` — Simulador Monte Carlo + Step-Up DCA, Quarter-Kelly Barbell y Solver QUBO/Ising
-- `BACKTEST` — Backtester comparativo `DCA Estándar` vs `Quant Z-Score DCA`
-- `COINBASE` / `TV` — Spread Coinbase Advanced vs Simple + señales RSI/Z-Score y Webhooks TradingView
-- `PORTFOLIO` — Libro contable personal en SQLite (`POST /api/portfolio/trades`, exportación CSV)
+- `BACKTEST` — Backtester comparativo `DCA Estándar` vs `Quant Z-Score DCA` (con velas históricas reales SQLite en modo `--live`)
+- `COINBASE` / `TV` / `ALERTS` — Spread Coinbase Advanced vs Simple, señales RSI/Z-Score con velas reales, Webhooks TradingView y alertas SQLite
+- `PORTFOLIO` — Libro contable personal en SQLite (`POST /api/portfolio/trades`, exportación CSV anti-inyección)
 - `APRENDER` — Academia práctica de Bienes Raíces (`REIT/SOCIMI`, `FFO`, `NAV`, `Spread 10Y`, `LTV`) y Quant Finance
 
-## Micro-Agentes con Modelos Pequeños
+## Micro-Agentes, Datos en Vivo y Seguridad
 
-Por defecto funciona **sin claves ni costes** (`quant-fallback`). Opcionalmente puedes activar:
+Por defecto funciona **sin claves ni costes** (`quant-fallback` y respaldo determinista offline). Opcionalmente puedes activar:
 
-- **Gemini 4 Hydrogen** (`gemini-4-hydrogen`): exporta `GEMINI_API_KEY=...`
+- **Modo En Vivo al arrancar**: `uv run micro-terminal --live` (o `make run-live`)
+- **Gemini 4 Hydrogen** (`gemini-4-hydrogen`): exporta `GEMINI_API_KEY=...` (enviada por cabecera HTTP)
 - **Ollama local** (`qwen2.5:3b`, `gemma3:4b`, etc.): exporta `MICRO_TERMINAL_PROVIDER=ollama`
+- **FRED opcional** (`FEDFUNDS`): exporta `FRED_API_KEY=...`
+- **Token de escritura** (`X-API-Token`): exporta `MICRO_TERMINAL_API_TOKEN=...` para exigir token en rutas mutadoras (sin él, la escritura queda restringida a `127.0.0.1`)
 
 ## Flujo de Desarrollo (Gitflow + Worktrees)
 
