@@ -14,14 +14,24 @@ from micro_terminal.connectors.crypto import CryptoConnector
 from micro_terminal.connectors.equities import EquitiesConnector
 from micro_terminal.connectors.forex import ForexConnector
 from micro_terminal.connectors.history import (
+    ChartInterval,
+    ChartRange,
     HistoricalCandle,
     HistoricalCandlesConnector,
     HistoricalSeries,
+    OhlcvCandle,
+    OhlcvChartSeries,
     SQLiteCandleStore,
 )
 from micro_terminal.connectors.macro import MacroConnector, MacroIndicator, MacroSnapshot
 from micro_terminal.connectors.real_estate import RealEstateConnector
 from micro_terminal.connectors.sentiment import FearGreedReading, SentimentConnector
+from micro_terminal.connectors.watchlist import (
+    CustomTickerCreate,
+    CustomTickerItem,
+    CustomWatchlistConnector,
+    CustomWatchlistStore,
+)
 from micro_terminal.integrations.tradingview import (
     resolve_market_info_url,
     resolve_tradingview_url,
@@ -71,8 +81,9 @@ async def fetch_market_snapshot(
     ttl_sec: int = 300,
     force_refresh: bool = False,
     fred_api_key: str | None = None,
+    watchlist_db_path: Path | None = None,
 ) -> MarketSnapshot:
-    """Ejecuta los conectores multi-activo, macro BCE y sentimiento en paralelo."""
+    """Ejecuta los conectores multi-activo, watchlist manual, macro BCE y sentimiento en paralelo."""
     cache = SQLiteQuoteCache(db_path=cache_db_path, ttl_sec=ttl_sec) if cache_db_path else None
 
     crypto = CryptoConnector(cache=cache)
@@ -101,21 +112,39 @@ async def fetch_market_snapshot(
             fx_rates["USD"] = fq.price_eur
         elif fq.symbol == "EUR/GBP" and fq.price_eur > 0:
             fx_rates["GBP"] = fq.price_eur
+        elif fq.symbol == "EUR/CHF" and fq.price_eur > 0:
+            fx_rates["CHF"] = fq.price_eur
+        elif fq.symbol == "EUR/JPY" and fq.price_eur > 0:
+            fx_rates["JPY"] = fq.price_eur
+        elif fq.symbol == "EUR/MXN" and fq.price_eur > 0:
+            fx_rates["MXN"] = fq.price_eur
 
     equities_quotes, reit_quotes = await asyncio.gather(
         equities.fetch_quotes(live=live, force_refresh=force_refresh, fx_rates=fx_rates),
         real_estate.fetch_quotes(live=live, force_refresh=force_refresh, fx_rates=fx_rates),
     )
 
-    all_quotes = _attach_urls(
-        [
-            *crypto_quotes,
-            *equities_quotes,
-            *forex_quotes,
-            *bonds_quotes,
-            *reit_quotes,
-        ]
-    )
+    builtin_quotes = [
+        *crypto_quotes,
+        *equities_quotes,
+        *forex_quotes,
+        *bonds_quotes,
+        *reit_quotes,
+    ]
+    custom_quotes: list[AssetQuote] = []
+    if watchlist_db_path is not None:
+        try:
+            builtin_syms = {q.symbol.upper() for q in builtin_quotes}
+            wl_conn = CustomWatchlistConnector(CustomWatchlistStore(watchlist_db_path))
+            custom_quotes = await wl_conn.fetch_quotes(
+                live=live,
+                fx_rates=fx_rates,
+                exclude_symbols=builtin_syms,
+            )
+        except Exception:
+            custom_quotes = []
+
+    all_quotes = _attach_urls([*builtin_quotes, *custom_quotes])
 
     reit_yields = [q.yield_pct for q in reit_quotes if q.yield_pct is not None]
     reit_avg_yield_pct = round(sum(reit_yields) / len(reit_yields), 2) if reit_yields else 0.0
@@ -162,7 +191,13 @@ async def fetch_market_snapshot(
 __all__ = [
     "AssetQuote",
     "BondsConnector",
+    "ChartInterval",
+    "ChartRange",
     "CryptoConnector",
+    "CustomTickerCreate",
+    "CustomTickerItem",
+    "CustomWatchlistConnector",
+    "CustomWatchlistStore",
     "EquitiesConnector",
     "FearGreedReading",
     "ForexConnector",
@@ -174,6 +209,8 @@ __all__ = [
     "MacroSnapshot",
     "MarketConnector",
     "MarketSnapshot",
+    "OhlcvCandle",
+    "OhlcvChartSeries",
     "RealEstateConnector",
     "SQLiteCandleStore",
     "SQLiteQuoteCache",

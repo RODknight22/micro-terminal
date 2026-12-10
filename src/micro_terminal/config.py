@@ -41,6 +41,7 @@ class Settings:
     portfolio_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "portfolio.db"
     alerts_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "alerts.db"
     candles_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "candles.db"
+    watchlist_db_path: Path = Path.home() / ".cache" / "micro_terminal" / "watchlist.db"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -100,6 +101,13 @@ class Settings:
             else Path.home() / ".cache" / "micro_terminal" / "candles.db"
         )
 
+        watchlist_path_env = os.getenv("MICRO_TERMINAL_WATCHLIST_DB")
+        watchlist_db_path = (
+            Path(watchlist_path_env)
+            if watchlist_path_env
+            else Path.home() / ".cache" / "micro_terminal" / "watchlist.db"
+        )
+
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or None
         api_token = os.getenv("MICRO_TERMINAL_API_TOKEN", "").strip() or None
         fred_key = os.getenv("FRED_API_KEY", "").strip() or None
@@ -125,6 +133,7 @@ class Settings:
             portfolio_db_path=portfolio_db_path,
             alerts_db_path=alerts_db_path,
             candles_db_path=candles_db_path,
+            watchlist_db_path=watchlist_db_path,
         )
 
     def resolved_provider_mode(self) -> str:

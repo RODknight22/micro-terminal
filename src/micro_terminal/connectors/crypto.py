@@ -12,18 +12,31 @@ try:
 except ImportError:  # pragma: no cover
     httpx = None  # type: ignore[assignment]
 
-COINGECKO_URL = (
-    "https://api.coingecko.com/api/v3/simple/price"
-    "?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true"
-)
-COINBASE_STATS_URL = "https://api.exchange.coinbase.com/products/{product_id}/stats"
-CACHE_KEY = "crypto:quotes:v1"
-
 _ASSET_META: dict[str, tuple[str, str, str]] = {
     "bitcoin": ("BTC/EUR", "Bitcoin", "BTC-EUR"),
     "ethereum": ("ETH/EUR", "Ethereum", "ETH-EUR"),
     "solana": ("SOL/EUR", "Solana", "SOL-EUR"),
+    "ripple": ("XRP/EUR", "XRP", "XRP-EUR"),
+    "cardano": ("ADA/EUR", "Cardano", "ADA-EUR"),
+    "avalanche-2": ("AVAX/EUR", "Avalanche", "AVAX-EUR"),
+    "chainlink": ("LINK/EUR", "Chainlink", "LINK-EUR"),
+    "polkadot": ("DOT/EUR", "Polkadot", "DOT-EUR"),
+    "dogecoin": ("DOGE/EUR", "Dogecoin", "DOGE-EUR"),
+    "sui": ("SUI/EUR", "Sui", "SUI-EUR"),
+    "render-token": ("RENDER/EUR", "Render", "RENDER-EUR"),
+    "near": ("NEAR/EUR", "NEAR Protocol", "NEAR-EUR"),
 }
+
+COINGECKO_URL = (
+    "https://api.coingecko.com/api/v3/simple/price"
+    f"?ids={','.join(_ASSET_META.keys())}&vs_currencies=eur&include_24hr_change=true"
+)
+COINBASE_STATS_URL = "https://api.exchange.coinbase.com/products/{product_id}/stats"
+CACHE_KEY = "crypto:quotes:v2"
+
+
+def _round_crypto_eur(price: float) -> float:
+    return round(price, 4 if price < 10.0 else 2)
 
 
 def _fallback_quotes() -> list[AssetQuote]:
@@ -64,6 +77,114 @@ def _fallback_quotes() -> list[AssetQuote]:
             source="coingecko-fallback",
             is_live=False,
         ),
+        AssetQuote(
+            symbol="XRP/EUR",
+            name="XRP",
+            asset_class="crypto",
+            price_eur=2.34,
+            change_24h_pct=1.15,
+            yield_pct=None,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="ADA/EUR",
+            name="Cardano",
+            asset_class="crypto",
+            price_eur=0.892,
+            change_24h_pct=0.72,
+            yield_pct=3.1,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="AVAX/EUR",
+            name="Avalanche",
+            asset_class="crypto",
+            price_eur=34.20,
+            change_24h_pct=0.95,
+            yield_pct=4.8,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="LINK/EUR",
+            name="Chainlink",
+            asset_class="crypto",
+            price_eur=21.60,
+            change_24h_pct=1.65,
+            yield_pct=None,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="DOT/EUR",
+            name="Polkadot",
+            asset_class="crypto",
+            price_eur=6.45,
+            change_24h_pct=-0.38,
+            yield_pct=7.5,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="DOGE/EUR",
+            name="Dogecoin",
+            asset_class="crypto",
+            price_eur=0.314,
+            change_24h_pct=0.54,
+            yield_pct=None,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="SUI/EUR",
+            name="Sui",
+            asset_class="crypto",
+            price_eur=3.85,
+            change_24h_pct=2.10,
+            yield_pct=2.8,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="RENDER/EUR",
+            name="Render",
+            asset_class="crypto",
+            price_eur=6.90,
+            change_24h_pct=1.80,
+            yield_pct=None,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="NEAR/EUR",
+            name="NEAR Protocol",
+            asset_class="crypto",
+            price_eur=5.15,
+            change_24h_pct=0.92,
+            yield_pct=6.2,
+            min_order_eur=1.0,
+            fee_hint="0.1% - 0.5% cripto / desde 1 EUR",
+            source="coingecko-fallback",
+            is_live=False,
+        ),
     ]
 
 
@@ -73,7 +194,11 @@ class CryptoConnector:
     def __init__(self, cache: SQLiteQuoteCache | None = None) -> None:
         self.cache = cache
 
-    async def _fetch_coinbase_live(self, client: httpx.AsyncClient) -> list[AssetQuote]:
+    async def _fetch_coinbase_live(
+        self,
+        client: httpx.AsyncClient,
+        target_symbols: set[str] | None = None,
+    ) -> dict[str, AssetQuote]:
         fallback_by_symbol = {q.symbol: q for q in _fallback_quotes()}
 
         async def _one(symbol: str, name: str, product_id: str) -> AssetQuote | None:
@@ -96,7 +221,7 @@ class CryptoConnector:
                     symbol=symbol,
                     name=name,
                     asset_class="crypto",
-                    price_eur=round(last_price, 2),
+                    price_eur=_round_crypto_eur(last_price),
                     change_24h_pct=round(chg, 2),
                     yield_pct=fb.yield_pct,
                     min_order_eur=1.0,
@@ -107,15 +232,23 @@ class CryptoConnector:
             except Exception:
                 return None
 
+        items = [
+            (symbol, name, product_id)
+            for symbol, name, product_id in _ASSET_META.values()
+            if target_symbols is None or symbol in target_symbols
+        ]
+        if not items:
+            return {}
         results = await asyncio.gather(
-            *(_one(symbol, name, product_id) for symbol, name, product_id in _ASSET_META.values())
+            *(_one(symbol, name, product_id) for symbol, name, product_id in items)
         )
-        return [q for q in results if q is not None]
+        return {q.symbol: q for q in results if q is not None}
 
     async def fetch_quotes(self, live: bool = False, force_refresh: bool = False) -> list[AssetQuote]:
-        """Obtiene BTC/EUR, ETH/EUR y SOL/EUR con timeout corto y doble respaldo."""
+        """Obtiene el catálogo ampliado de 12 tokens en EUR con doble respaldo."""
+        fallbacks = _fallback_quotes()
         if not live:
-            return _fallback_quotes()
+            return fallbacks
 
         if self.cache is not None and not force_refresh:
             cached = self.cache.get(CACHE_KEY)
@@ -126,17 +259,19 @@ class CryptoConnector:
                     pass
 
         if httpx is None:
-            return _fallback_quotes()
+            return fallbacks
+
+        fallback_by_symbol = {q.symbol: q for q in fallbacks}
+        resolved_by_symbol: dict[str, AssetQuote] = {}
 
         try:
-            async with httpx.AsyncClient(timeout=2.5) as client:
+            limits = httpx.Limits(max_connections=20, max_keepalive_connections=12)
+            async with httpx.AsyncClient(timeout=2.5, limits=limits) as client:
                 try:
-                    response = await client.get(COINGECKO_URL, timeout=1.5)
+                    response = await client.get(COINGECKO_URL, timeout=1.6)
                     response.raise_for_status()
                     payload = response.json()
                     if isinstance(payload, dict):
-                        quotes: list[AssetQuote] = []
-                        fallback_by_symbol = {q.symbol: q for q in _fallback_quotes()}
                         for coin_id, (symbol, name, _) in _ASSET_META.items():
                             coin_data = payload.get(coin_id)
                             if not isinstance(coin_data, dict) or coin_data.get("eur") is None:
@@ -149,35 +284,36 @@ class CryptoConnector:
                             if not math.isfinite(chg_val):
                                 chg_val = 0.0
                             fb = fallback_by_symbol[symbol]
-                            quotes.append(
-                                AssetQuote(
-                                    symbol=symbol,
-                                    name=name,
-                                    asset_class="crypto",
-                                    price_eur=round(raw_price, 2),
-                                    change_24h_pct=round(chg_val, 2),
-                                    yield_pct=fb.yield_pct,
-                                    min_order_eur=1.0,
-                                    fee_hint=fb.fee_hint,
-                                    source="coingecko-live",
-                                    is_live=True,
-                                )
+                            resolved_by_symbol[symbol] = AssetQuote(
+                                symbol=symbol,
+                                name=name,
+                                asset_class="crypto",
+                                price_eur=_round_crypto_eur(raw_price),
+                                change_24h_pct=round(chg_val, 2),
+                                yield_pct=fb.yield_pct,
+                                min_order_eur=1.0,
+                                fee_hint=fb.fee_hint,
+                                source="coingecko-live",
+                                is_live=True,
                             )
-
-                        if len(quotes) == len(_ASSET_META):
-                            if self.cache is not None:
-                                self.cache.set(CACHE_KEY, [q.model_dump() for q in quotes])
-                            return quotes
                 except Exception:
                     pass
 
-                # Respaldo vivo automático en Coinbase Exchange (sin API key ni 429 frecuente)
-                cb_quotes = await self._fetch_coinbase_live(client)
-                if len(cb_quotes) == len(_ASSET_META):
-                    if self.cache is not None:
-                        self.cache.set(CACHE_KEY, [q.model_dump() for q in cb_quotes])
-                    return cb_quotes
+                missing = {
+                    symbol
+                    for symbol, _, _ in _ASSET_META.values()
+                    if symbol not in resolved_by_symbol
+                }
+                if missing:
+                    cb_map = await self._fetch_coinbase_live(client, target_symbols=missing)
+                    resolved_by_symbol.update(cb_map)
         except Exception:
             pass
 
-        return _fallback_quotes()
+        final_quotes = [
+            resolved_by_symbol.get(fb.symbol, fb)
+            for fb in fallbacks
+        ]
+        if any(q.is_live for q in final_quotes) and self.cache is not None:
+            self.cache.set(CACHE_KEY, [q.model_dump() for q in final_quotes])
+        return final_quotes

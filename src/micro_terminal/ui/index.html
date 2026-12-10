@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Terminal financiera personal estilo Bloomberg optimizada para DCA de 25 €/semana, análisis macro BCE, laboratorio cuantitativo y cartera SQLite." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1420'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='800' font-size='14' fill='%23f59e0b'%3EMT%3C/text%3E%3C/svg%3E" />
-  <title>MICRO-TERMINAL v0.4.0 // 25 EUR/SEM</title>
+  <title>MICRO-TERMINAL v0.5.0 // 25 EUR/SEM</title>
   <style>
     :root {
       --bg-root: #070a10;
@@ -842,7 +842,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-card);
       background: rgba(7, 10, 16, 0.55);
-      max-height: 340px;
+      max-height: 380px;
       overflow-y: auto;
     }
 
@@ -1808,6 +1808,180 @@
       align-items: center;
       gap: 8px;
     }
+
+    .mkt-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mkt-search-input {
+      background: rgba(7, 10, 16, 0.85);
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      border-radius: var(--radius-ctrl);
+      padding: 5px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      min-width: 210px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mkt-search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px var(--cyan-soft);
+    }
+
+    .custom-badge {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 10px;
+      color: var(--amber);
+      vertical-align: middle;
+    }
+
+    .custom-del-btn {
+      margin-left: 4px;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.12);
+      color: var(--red);
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1;
+      padding: 1px 5px;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .custom-del-btn:hover {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    .custom-presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .custom-preset-chip {
+      background: rgba(20, 29, 46, 0.9);
+      border: 1px solid var(--border-bright);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .custom-preset-chip:hover {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .chart-panel-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chart-panel-toolbar select {
+      min-width: 240px;
+      max-width: 340px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(7, 10, 16, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      padding: 2px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .seg-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .chart-hud-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 7px 11px;
+      background: rgba(7, 10, 16, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .chart-hud-bar .hud-sym {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .chart-hud-bar .hud-ema {
+      font-family: var(--font-mono);
+      color: var(--amber);
+    }
+
+    .chart-hud-bar .hud-sma {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      transition: height 0.18s ease;
+    }
+
+    .chart-canvas-wrap.expanded {
+      height: 480px;
+    }
+
+    .chart-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
   </style>
 </head>
 <body>
@@ -1816,7 +1990,7 @@
     <div class="topbar-row">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">MT</span>
-        <h1 class="brand-title">MICRO-TERMINAL <span class="brand-ver">v0.4.0</span></h1>
+        <h1 class="brand-title">MICRO-TERMINAL <span class="brand-ver">v0.5.0</span></h1>
         <span class="brand-pill">25 € / SEM</span>
       </div>
 
@@ -1827,7 +2001,7 @@
           class="cmd-input"
           type="text"
           maxlength="100"
-          placeholder="Comando <GO>: ALL, CRYPTO, MACRO, DCA 25, TOKEN..."
+          placeholder="Comando <GO>: ALL, CRYPTO, VELAS, MAX, PLTR, ADD, TOKEN..."
           aria-label="Comando Bloomberg"
         />
         <span class="cmd-kbd">/ o Ctrl+K</span>
@@ -1872,6 +2046,8 @@
         <button type="button" class="qbtn" data-cmd="FX">FX</button>
         <button type="button" class="qbtn" data-cmd="BONDS">BONDS</button>
         <button type="button" class="qbtn" data-cmd="REIT">REIT</button>
+        <button type="button" class="qbtn accent-cyan" data-cmd="VELAS">VELAS</button>
+        <button type="button" class="qbtn accent-green" data-cmd="ADD">+ TICKER</button>
         <button type="button" class="qbtn accent-cyan" data-cmd="MACRO">MACRO</button>
         <button type="button" class="qbtn accent-cyan" data-cmd="DCA 25">DCA 25</button>
         <button type="button" class="qbtn accent-cyan" data-cmd="AGENTS">AGENTS</button>
@@ -1951,8 +2127,19 @@
                 <button type="button" class="pill" data-filter="fx">Divisas</button>
                 <button type="button" class="pill" data-filter="bonds">Bonos</button>
                 <button type="button" class="pill" data-filter="reit">Inmobiliario</button>
+                <button type="button" class="pill" data-filter="custom">★ Mis Tickers</button>
               </div>
-              <span class="panel-meta mono" id="assetCountLabel">0 instrumentos</span>
+              <div class="mkt-actions-right">
+                <input
+                  type="search"
+                  id="marketSearchInput"
+                  class="mkt-search-input"
+                  placeholder="Buscar PLTR, NVDA, SP500, IONQ..."
+                  aria-label="Buscar instrumento en el monitor"
+                />
+                <button type="button" class="btn-secondary" id="openAddTickerBtn">+ Añadir Ticker</button>
+                <span class="panel-meta mono" id="assetCountLabel">0 instrumentos</span>
+              </div>
             </div>
 
             <div class="table-wrap">
@@ -2002,6 +2189,7 @@
                   <span class="tv-pill">TradingView: cargando señales...</span>
                 </div>
                 <div class="ctrl-row" style="gap: 6px;">
+                  <button type="button" class="btn-primary" id="inspFocusChartBtn">📈 Ver Velas</button>
                   <a
                     id="inspInfoLink"
                     class="btn-secondary"
@@ -2114,6 +2302,62 @@
                 <span class="mono" id="growthSummaryLabel" style="color: var(--green);">—</span>
               </div>
               <svg id="growthSvg" class="svg-box" viewBox="0 0 460 155" role="img" aria-label="Crecimiento compuesto"></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel Chart: Interactive OHLCV Candlestick & All-Time MAX History -->
+        <section class="panel span-12" id="panelChart">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-code">GP</span>
+              <h2 class="panel-title">Visor Interactivo de Velas &amp; Histórico Completo (OHLCV EUR)</h2>
+            </div>
+            <div class="ctrl-row" style="gap: 8px;">
+              <span class="src-badge src-cache" id="chartSourceBadge">HISTÓRICO · 1D</span>
+              <span class="panel-meta mono" id="chartDateRangeMeta">Cargando histórico...</span>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="chart-panel-toolbar">
+              <select id="chartSymbolSelect" aria-label="Seleccionar activo para gráfico de velas">
+                <option value="BTC/EUR">BTC/EUR</option>
+              </select>
+
+              <div class="seg-group" id="chartRangeGroup" role="group" aria-label="Rango temporal histórico">
+                <button type="button" class="seg-btn" data-range="1M">1M</button>
+                <button type="button" class="seg-btn" data-range="3M">3M</button>
+                <button type="button" class="seg-btn" data-range="6M">6M</button>
+                <button type="button" class="seg-btn active" data-range="1Y">1Y</button>
+                <button type="button" class="seg-btn" data-range="5Y">5Y</button>
+                <button type="button" class="seg-btn" data-range="MAX">MAX</button>
+              </div>
+
+              <div class="seg-group" id="chartTypeGroup" role="group" aria-label="Modo de visualización">
+                <button type="button" class="seg-btn active" data-type="candles">Velas</button>
+                <button type="button" class="seg-btn" data-type="area">Área</button>
+              </div>
+
+              <div class="seg-group" role="group" aria-label="Medias móviles">
+                <button type="button" class="seg-btn active" id="toggleEma20Btn">EMA 20</button>
+                <button type="button" class="seg-btn active" id="toggleSma50Btn">SMA 50</button>
+              </div>
+
+              <div class="seg-group" role="group" aria-label="Controles de zoom y tamaño">
+                <button type="button" class="seg-btn" id="chartZoomInBtn" title="Acercar velas">+ Zoom</button>
+                <button type="button" class="seg-btn" id="chartZoomOutBtn" title="Alejar velas">− Zoom</button>
+                <button type="button" class="seg-btn" id="chartZoomResetBtn" title="Restablecer zoom">100%</button>
+                <button type="button" class="seg-btn" id="chartExpandBtn" title="Ampliar altura del visor">⛶ Ampliar</button>
+              </div>
+            </div>
+
+            <div class="chart-hud-bar" id="chartHudBar">
+              Cargando serie OHLCV en EUR... Usa la rueda o arrastra para hacer zoom y paneo.
+            </div>
+
+            <div class="chart-canvas-wrap" id="chartCanvasWrap">
+              <canvas id="candlesCanvas" aria-label="Gráfico interactivo de velas OHLCV en EUR"></canvas>
             </div>
           </div>
         </section>
@@ -2798,6 +3042,78 @@
     </div>
   </div>
 
+  <!-- Modal Watchlist Personalizada: + Añadir Ticker -->
+  <div class="modal-backdrop" id="addTickerModalBackdrop" hidden aria-hidden="true">
+    <div
+      class="modal-dialog"
+      style="max-width: 560px;"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="addTickerModalTitle"
+    >
+      <div class="modal-header">
+        <div class="panel-title-wrap">
+          <span class="panel-code">WL</span>
+          <h2 class="modal-title" id="addTickerModalTitle">Añadir Ticker / Token a Watchlist SQLite</h2>
+        </div>
+        <button type="button" class="btn-ghost" id="addTickerCloseBtn" aria-label="Cerrar diálogo">✕</button>
+      </div>
+
+      <form id="addTickerForm" class="modal-body" autocomplete="off">
+        <div class="custom-presets-row" aria-label="Atajos rápidos de tickers populares">
+          <button type="button" class="custom-preset-chip" data-sym="NFLX" data-cls="equities" data-name="Netflix Inc.">NFLX</button>
+          <button type="button" class="custom-preset-chip" data-sym="ARM" data-cls="equities" data-name="Arm Holdings">ARM</button>
+          <button type="button" class="custom-preset-chip" data-sym="SMCI" data-cls="equities" data-name="Super Micro Computer">SMCI</button>
+          <button type="button" class="custom-preset-chip" data-sym="BRK-B" data-cls="equities" data-name="Berkshire Hathaway B">BRK-B</button>
+          <button type="button" class="custom-preset-chip" data-sym="COIN" data-cls="equities" data-name="Coinbase Global">COIN</button>
+          <button type="button" class="custom-preset-chip" data-sym="^GSPC" data-cls="equities" data-name="S&amp;P 500 Index">^GSPC</button>
+          <button type="button" class="custom-preset-chip" data-sym="PEPE/EUR" data-cls="crypto" data-name="Pepe EUR">PEPE/EUR</button>
+          <button type="button" class="custom-preset-chip" data-sym="BONK/EUR" data-cls="crypto" data-name="Bonk EUR">BONK/EUR</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field-stack">
+            <label for="customTickerSymbol">Símbolo (Yahoo / Crypto EUR)</label>
+            <input type="text" id="customTickerSymbol" placeholder="Ej: NFLX, ARM, ^GSPC, PEPE/EUR" maxlength="32" required />
+          </div>
+
+          <div class="field-stack">
+            <label for="customTickerClass">Clase de activo</label>
+            <select id="customTickerClass">
+              <option value="auto" selected>Auto-detectar</option>
+              <option value="equities">Acciones / ETFs</option>
+              <option value="crypto">Criptomonedas</option>
+              <option value="forex">Divisas (FX)</option>
+              <option value="bonds">Bonos / Renta Fija</option>
+              <option value="real_estate">Inmobiliario / REIT</option>
+            </select>
+          </div>
+
+          <div class="field-stack">
+            <label for="customTickerName">Nombre descriptivo (opcional)</label>
+            <input type="text" id="customTickerName" placeholder="Ej: Netflix Inc." maxlength="64" />
+          </div>
+
+          <div class="field-stack">
+            <label for="customTickerPrice">Precio respaldo EUR (opcional si offline)</label>
+            <input type="number" id="customTickerPrice" step="0.0001" min="0.0001" placeholder="Ej: 850.00" />
+          </div>
+        </div>
+
+        <div class="panel-meta mono" id="addTickerFeedback">
+          Se consultará Yahoo/Coinbase en EUR (o se usará precio respaldo offline).
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="addTickerCancelBtn">Cancelar</button>
+          <div class="modal-actions-right">
+            <button type="submit" class="btn-primary">Guardar y Cotizar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     (function () {
       "use strict";
@@ -2806,7 +3122,18 @@
         activeView: "terminal",
         live: false,
         activeFilter: "ALL",
+        searchQuery: "",
         selectedSymbol: null,
+        chartSymbol: null,
+        chartRange: "1Y",
+        chartType: "candles",
+        chartShowEma20: true,
+        chartShowSma50: true,
+        chartData: null,
+        chartZoomCount: 0,
+        chartPanOffset: 0,
+        chartHoverIdx: -1,
+        chartExpanded: false,
         weeklyEur: 25,
         profile: "equilibrado",
         mode: "rotation",
@@ -3138,6 +3465,7 @@
             minOrderEur: minOrd,
             source: src,
             isLive: Boolean(a.is_live) || src.includes("LIVE"),
+            isCustom: Boolean(a.is_custom),
             tradingviewUrl: String(a.tradingview_url || ""),
             infoUrl: String(a.info_url || ""),
             notes: String(a.notes || a.description || ""),
@@ -3186,14 +3514,19 @@
           const timeStr = snapshot.fetched_at ? String(snapshot.fetched_at).slice(11, 19) + " UTC" : "";
           $("marketsMeta").textContent = `${state.normalizedAssets.length} activos · ${liveCount} LIVE${timeStr ? " · " + timeStr : ""}`;
 
-          if (!state.selectedSymbol && state.normalizedAssets.length > 0) {
+          if (
+            (!state.selectedSymbol || !state.normalizedAssets.some((a) => a.symbol === state.selectedSymbol)) &&
+            state.normalizedAssets.length > 0
+          ) {
             state.selectedSymbol = state.normalizedAssets[0].symbol;
           }
 
+          syncSymbolSelectors();
           renderMarketsTable();
           renderInspector();
           renderMacroPanel();
           syncTradePriceSuggestion();
+          loadOhlcvChart(forceRefresh);
         } catch (err) {
           $("marketsMeta").textContent = "Error al cargar mercado";
           $("marketsTableBody").innerHTML = `<tr><td colspan="8" class="empty-note">Error cargando /api/markets: ${escapeHtml(err.message)}</td></tr>`;
@@ -3203,15 +3536,52 @@
       function renderMarketsTable() {
         const tbody = $("marketsTableBody");
         const filter = state.activeFilter;
-        const filtered =
+        let filtered =
           filter === "ALL"
             ? state.normalizedAssets
+            : filter === "custom"
+            ? state.normalizedAssets.filter((a) => a.isCustom)
             : state.normalizedAssets.filter((a) => a.assetClass === filter);
+
+        const q = (state.searchQuery || "").trim().toLowerCase();
+        if (q) {
+          const searchAliases = {
+            sp500: ["SPY", "VUAA.DE", "CSPX.L"],
+            "s&p": ["SPY", "VUAA.DE", "CSPX.L"],
+            "s&p500": ["SPY", "VUAA.DE", "CSPX.L"],
+            "s&p 500": ["SPY", "VUAA.DE", "CSPX.L"],
+            palantir: ["PLTR"],
+            nvidia: ["NVDA"],
+            qualcomm: ["QCOM"],
+            "mp materials": ["MP"],
+            quantum: ["IONQ", "RGTI", "QBTS"],
+            cuantica: ["IONQ", "RGTI", "QBTS"],
+          };
+          const aliasSyms = new Set();
+          Object.keys(searchAliases).forEach((alias) => {
+            if (alias.includes(q) || q.includes(alias)) {
+              searchAliases[alias].forEach((s) => aliasSyms.add(s));
+            }
+          });
+          filtered = filtered.filter((a) => {
+            if (aliasSyms.has(a.symbol)) return true;
+            return (
+              a.symbol.toLowerCase().includes(q) ||
+              a.name.toLowerCase().includes(q) ||
+              (a.notes && a.notes.toLowerCase().includes(q)) ||
+              classLabel(a.assetClass).toLowerCase().includes(q)
+            );
+          });
+        }
 
         $("assetCountLabel").textContent = `${filtered.length} instrumentos`;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No hay activos para el filtro ${escapeHtml(filter.toUpperCase())}</td></tr>`;
+          const emptyMsg =
+            filter === "custom" && !q
+              ? 'No tienes tickers guardados aún. Pulsa "+ Añadir Ticker" para seguir cualquier acción o token.'
+              : `No hay activos para el filtro ${escapeHtml(filter.toUpperCase())}${q ? ` con búsqueda "${escapeHtml(q)}"` : ""}`;
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-note">${emptyMsg}</td></tr>`;
           return;
         }
 
@@ -3222,9 +3592,12 @@
             const selected = a.symbol === state.selectedSymbol ? "selected" : "";
             const priceDecimals = a.assetClass === "fx" ? 4 : a.price < 10 ? 3 : 2;
             const priceUnit = a.assetClass === "fx" ? "" : " €";
+            const customTags = a.isCustom
+              ? `<span class="custom-badge" title="Ticker personalizado en Watchlist">★</span><button type="button" class="custom-del-btn" data-del-custom="${escapeHtml(a.symbol)}" title="Eliminar ticker personalizado">×</button>`
+              : "";
             return `
               <tr class="${selected}" data-symbol="${escapeHtml(a.symbol)}">
-                <td class="sym-cell">${escapeHtml(a.symbol)}</td>
+                <td class="sym-cell">${escapeHtml(a.symbol)}${customTags}</td>
                 <td class="name-cell" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</td>
                 <td><span class="class-tag">${escapeHtml(classLabel(a.assetClass))}</span></td>
                 <td class="num mono">${fmtNum(a.price, priceDecimals)}${priceUnit}</td>
@@ -3237,11 +3610,24 @@
           })
           .join("");
 
+        tbody.querySelectorAll("button[data-del-custom]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sym = btn.getAttribute("data-del-custom");
+            if (sym) deleteCustomTicker(sym);
+          });
+        });
+
         tbody.querySelectorAll("tr[data-symbol]").forEach((row) => {
           row.addEventListener("click", () => {
             state.selectedSymbol = row.getAttribute("data-symbol");
+            state.chartSymbol = state.selectedSymbol;
+            if ($("chartSymbolSelect")) {
+              $("chartSymbolSelect").value = state.chartSymbol;
+            }
             renderMarketsTable();
             renderInspector();
+            loadOhlcvChart(false);
           });
         });
       }
@@ -3334,6 +3720,631 @@
         } else {
           $("inspTvBadges").innerHTML = `
             <span class="tv-pill">Enlaces verificados: TradingView + Ficha Pública</span>
+          `;
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Custom Watchlist SQLite & Selector Sync                            */
+      /* ------------------------------------------------------------------ */
+      let lastFocusedBeforeAddModal = null;
+      let chartReqSeq = 0;
+
+      function encodeSymbolPath(symbol) {
+        return String(symbol || "")
+          .trim()
+          .split("/")
+          .map((part) => encodeURIComponent(part))
+          .join("/");
+      }
+
+      function syncSymbolSelectors() {
+        const assets = state.normalizedAssets || [];
+        if (assets.length === 0) return;
+
+        const chartSel = $("chartSymbolSelect");
+        const btSel = $("btSymbolSelect");
+
+        if (!state.chartSymbol || !assets.some((a) => a.symbol === state.chartSymbol)) {
+          state.chartSymbol =
+            (state.selectedSymbol && assets.some((a) => a.symbol === state.selectedSymbol) && state.selectedSymbol) ||
+            assets[0].symbol;
+        }
+
+        const optionsHtml = assets
+          .map((a) => {
+            const star = a.isCustom ? "★ " : "";
+            return `<option value="${escapeHtml(a.symbol)}">${star}${escapeHtml(a.symbol)} — ${escapeHtml(a.name)}</option>`;
+          })
+          .join("");
+
+        if (chartSel) {
+          chartSel.innerHTML = optionsHtml;
+          chartSel.value = state.chartSymbol;
+        }
+
+        if (btSel) {
+          const prevBt = btSel.value;
+          btSel.innerHTML = optionsHtml;
+          if (prevBt && assets.some((a) => a.symbol === prevBt)) {
+            btSel.value = prevBt;
+          } else if (assets.some((a) => a.symbol === "BTC/EUR")) {
+            btSel.value = "BTC/EUR";
+          } else {
+            btSel.value = assets[0].symbol;
+          }
+        }
+      }
+
+      function openAddTickerModal() {
+        const backdrop = $("addTickerModalBackdrop");
+        const symInput = $("customTickerSymbol");
+        const fb = $("addTickerFeedback");
+        if (!backdrop || !symInput) return;
+        lastFocusedBeforeAddModal = document.activeElement;
+        if (fb) {
+          fb.textContent = "Se consultará Yahoo/Coinbase en EUR (o se usará precio respaldo offline).";
+          fb.className = "panel-meta mono";
+        }
+        backdrop.hidden = false;
+        backdrop.setAttribute("aria-hidden", "false");
+        setTimeout(() => {
+          symInput.focus();
+          symInput.select();
+        }, 20);
+      }
+
+      function closeAddTickerModal() {
+        const backdrop = $("addTickerModalBackdrop");
+        if (!backdrop) return;
+        backdrop.hidden = true;
+        backdrop.setAttribute("aria-hidden", "true");
+        if (lastFocusedBeforeAddModal && typeof lastFocusedBeforeAddModal.focus === "function") {
+          lastFocusedBeforeAddModal.focus();
+        }
+      }
+
+      async function submitCustomTicker(event) {
+        if (event) event.preventDefault();
+        const symEl = $("customTickerSymbol");
+        const clsEl = $("customTickerClass");
+        const nameEl = $("customTickerName");
+        const priceEl = $("customTickerPrice");
+        const fb = $("addTickerFeedback");
+        const symbol = symEl ? String(symEl.value || "").trim().toUpperCase() : "";
+        if (!symbol) {
+          if (fb) {
+            fb.textContent = "Introduce un símbolo válido (ej. NFLX, ARM, PEPE/EUR).";
+            fb.className = "panel-meta mono neg";
+          }
+          return;
+        }
+
+        const rawPrice = priceEl ? String(priceEl.value || "").trim() : "";
+        const parsedPrice = rawPrice ? Number(rawPrice) : null;
+        if (rawPrice && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+          if (fb) {
+            fb.textContent = "El precio respaldo debe ser un número positivo en EUR.";
+            fb.className = "panel-meta mono neg";
+          }
+          return;
+        }
+
+        const payload = {
+          symbol,
+          asset_class: clsEl ? clsEl.value : "auto",
+          name: nameEl ? String(nameEl.value || "").trim() : "",
+          fallback_price_eur: parsedPrice,
+        };
+
+        if (fb) {
+          fb.textContent = `Añadiendo y resolviendo ${symbol}...`;
+          fb.className = "panel-meta mono";
+        }
+
+        try {
+          const res = await fetch(`/api/watchlist?live=${state.live ? "true" : "false"}`, {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify(payload),
+          });
+          let body = null;
+          try {
+            body = await res.json();
+          } catch (_) {
+            body = null;
+          }
+          if (!res.ok) {
+            const detail = (body && body.detail) || `HTTP ${res.status}`;
+            if (fb) {
+              fb.textContent =
+                res.status === 401 || res.status === 403
+                  ? `Autorización requerida (${detail}). Configura X-API-Token arriba.`
+                  : `Error: ${detail}`;
+              fb.className = "panel-meta mono neg";
+            }
+            return;
+          }
+
+          const createdSym = (body && body.symbol) || symbol;
+          if (symEl) symEl.value = "";
+          if (nameEl) nameEl.value = "";
+          if (priceEl) priceEl.value = "";
+          if (clsEl) clsEl.value = "auto";
+          closeAddTickerModal();
+
+          state.selectedSymbol = createdSym;
+          state.chartSymbol = createdSym;
+          await loadMarkets(false);
+          setFeedback(`★ Ticker ${createdSym} añadido a Mis Tickers`);
+        } catch (err) {
+          if (fb) {
+            fb.textContent = `Error de red: ${err.message}`;
+            fb.className = "panel-meta mono neg";
+          }
+        }
+      }
+
+      async function deleteCustomTicker(symbol) {
+        if (!symbol) return;
+        try {
+          const res = await fetch(`/api/watchlist/${encodeSymbolPath(symbol)}`, {
+            method: "DELETE",
+            headers: authHeaders(),
+          });
+          if (!res.ok) {
+            const body = await res.json().catch(() => null);
+            const detail = (body && body.detail) || `HTTP ${res.status}`;
+            setFeedback(`No se pudo eliminar ${symbol}: ${detail}`);
+            return;
+          }
+          if (state.selectedSymbol === symbol) {
+            state.selectedSymbol = null;
+          }
+          if (state.chartSymbol === symbol) {
+            state.chartSymbol = null;
+          }
+          await loadMarkets(false);
+          setFeedback(`Ticker ${symbol} eliminado de Mis Tickers`);
+        } catch (err) {
+          setFeedback(`Error eliminando ${symbol}: ${err.message}`);
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* OHLCV Candlestick & All-Time (MAX) Interactive Chart Engine        */
+      /* ------------------------------------------------------------------ */
+      function computeSmaSeries(values, period) {
+        const out = new Array(values.length).fill(null);
+        if (!Array.isArray(values) || values.length < period || period < 1) return out;
+        let sum = 0;
+        for (let i = 0; i < values.length; i += 1) {
+          sum += Number(values[i]) || 0;
+          if (i >= period) {
+            sum -= Number(values[i - period]) || 0;
+          }
+          if (i >= period - 1) {
+            out[i] = sum / period;
+          }
+        }
+        return out;
+      }
+
+      function computeEmaSeries(values, period) {
+        const out = new Array(values.length).fill(null);
+        if (!Array.isArray(values) || values.length < period || period < 1) return out;
+        const k = 2 / (period + 1);
+        let seed = 0;
+        for (let i = 0; i < period; i += 1) {
+          seed += Number(values[i]) || 0;
+        }
+        let ema = seed / period;
+        out[period - 1] = ema;
+        for (let i = period; i < values.length; i += 1) {
+          const v = Number(values[i]) || 0;
+          ema = v * k + ema * (1 - k);
+          out[i] = ema;
+        }
+        return out;
+      }
+
+      function getChartWindowBounds() {
+        const all = (state.chartData && Array.isArray(state.chartData.candles) && state.chartData.candles) || [];
+        const total = all.length;
+        if (total === 0) return { start: 0, end: 0, all };
+        const count =
+          state.chartZoomCount > 0 ? Math.min(total, Math.max(Math.min(12, total), state.chartZoomCount)) : total;
+        const maxPan = Math.max(0, total - count);
+        const pan = Math.max(0, Math.min(maxPan, state.chartPanOffset));
+        const end = total - pan;
+        const start = Math.max(0, end - count);
+        return { start, end, all };
+      }
+
+      function getVisibleChartCandles() {
+        const { start, end, all } = getChartWindowBounds();
+        if (!all.length || end <= start) return [];
+        return all.slice(start, end);
+      }
+
+      function adjustChartZoom(factor) {
+        const all = (state.chartData && Array.isArray(state.chartData.candles) && state.chartData.candles) || [];
+        const total = all.length;
+        if (total < 12) return;
+        const cur = state.chartZoomCount > 0 ? state.chartZoomCount : total;
+        const next = Math.round(cur * factor);
+        if (next >= total) {
+          state.chartZoomCount = 0;
+          state.chartPanOffset = 0;
+        } else {
+          state.chartZoomCount = Math.max(12, next);
+          const maxPan = Math.max(0, total - state.chartZoomCount);
+          state.chartPanOffset = Math.max(0, Math.min(maxPan, state.chartPanOffset));
+        }
+        state.chartHoverIdx = -1;
+        drawOhlcvChart();
+      }
+
+      function fmtChartPrice(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "—";
+        const dec = Math.abs(n) < 2 ? 4 : Math.abs(n) < 10 ? 3 : 2;
+        return fmtNum(n, dec);
+      }
+
+      function fmtChartVol(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n) || n <= 0) return "—";
+        if (n >= 1e9) return `${fmtNum(n / 1e9, 2)}B`;
+        if (n >= 1e6) return `${fmtNum(n / 1e6, 2)}M`;
+        if (n >= 1e3) return `${fmtNum(n / 1e3, 1)}k`;
+        return fmtNum(n, 0);
+      }
+
+      async function loadOhlcvChart(forceRefresh = false) {
+        const sym = state.chartSymbol || state.selectedSymbol || "BTC/EUR";
+        state.chartSymbol = sym;
+        if ($("chartSymbolSelect") && $("chartSymbolSelect").value !== sym) {
+          $("chartSymbolSelect").value = sym;
+        }
+
+        const seq = ++chartReqSeq;
+        if ($("chartDateRangeMeta")) {
+          $("chartDateRangeMeta").textContent = `Cargando ${sym} (${state.chartRange})...`;
+        }
+
+        try {
+          const qs = new URLSearchParams({
+            range_key: state.chartRange || "1Y",
+            live: state.live ? "true" : "false",
+            force_refresh: forceRefresh ? "true" : "false",
+          });
+          const res = await fetch(`/api/chart/${encodeSymbolPath(sym)}?${qs.toString()}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const series = await res.json();
+          if (seq !== chartReqSeq) return;
+
+          state.chartData = series;
+          state.chartZoomCount = 0;
+          state.chartPanOffset = 0;
+          state.chartHoverIdx = -1;
+
+          const srcBadge = $("chartSourceBadge");
+          if (srcBadge) {
+            srcBadge.className = `src-badge ${series.is_live ? "src-live" : "src-cache"}`;
+            srcBadge.textContent = `${series.source || "HIST"} · ${String(series.interval || "1d").toUpperCase()}`;
+          }
+          if ($("chartDateRangeMeta")) {
+            const nBars = Array.isArray(series.candles) ? series.candles.length : 0;
+            $("chartDateRangeMeta").textContent = `${nBars} velas · ${series.first_date || "—"} → ${series.last_date || "—"}`;
+          }
+
+          drawOhlcvChart();
+        } catch (err) {
+          if (seq !== chartReqSeq) return;
+          state.chartData = null;
+          if ($("chartDateRangeMeta")) {
+            $("chartDateRangeMeta").textContent = `Error gráfico ${sym}`;
+          }
+          if ($("chartHudBar")) {
+            $("chartHudBar").innerHTML = `<span class="neg">Error cargando velas para ${escapeHtml(sym)}: ${escapeHtml(err.message)}</span>`;
+          }
+          drawOhlcvChart();
+        }
+      }
+
+      function drawOhlcvChart() {
+        const canvas = $("candlesCanvas");
+        const wrap = $("chartCanvasWrap");
+        if (!canvas || !wrap) return;
+
+        const width = wrap.clientWidth;
+        const height = wrap.clientHeight || (state.chartExpanded ? 480 : 320);
+        if (width < 20 || height < 20) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = "#070a10";
+        ctx.fillRect(0, 0, width, height);
+
+        const { start, end, all } = getChartWindowBounds();
+        const candles = end > start ? all.slice(start, end) : [];
+        if (candles.length === 0) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("Sin velas disponibles para este instrumento.", width / 2, height / 2);
+          return;
+        }
+
+        const closesAll = all.map((c) => Number(c.close_eur) || 0);
+        const ema20Vis = state.chartShowEma20 ? computeEmaSeries(closesAll, 20).slice(start, end) : [];
+        const sma50Vis = state.chartShowSma50 ? computeSmaSeries(closesAll, 50).slice(start, end) : [];
+
+        const padL = 12;
+        const padR = 84;
+        const padT = 16;
+        const padB = 26;
+        const plotW = Math.max(40, width - padL - padR);
+        const plotH = Math.max(80, height - padT - padB);
+        const priceH = Math.round(plotH * 0.76);
+        const volTop = padT + priceH + Math.round(plotH * 0.06);
+        const volH = Math.max(18, padT + plotH - volTop);
+
+        let minP = Infinity;
+        let maxP = -Infinity;
+        let maxVol = 0;
+
+        for (let i = 0; i < candles.length; i += 1) {
+          const c = candles[i];
+          const lo = Number(c.low_eur);
+          const hi = Number(c.high_eur);
+          const cl = Number(c.close_eur);
+          const v = Number(c.volume) || 0;
+          if (Number.isFinite(lo)) minP = Math.min(minP, lo);
+          if (Number.isFinite(hi)) maxP = Math.max(maxP, hi);
+          if (Number.isFinite(cl)) {
+            minP = Math.min(minP, cl);
+            maxP = Math.max(maxP, cl);
+          }
+          if (v > maxVol) maxVol = v;
+          if (state.chartShowEma20 && ema20Vis[i] !== null && Number.isFinite(ema20Vis[i])) {
+            minP = Math.min(minP, ema20Vis[i]);
+            maxP = Math.max(maxP, ema20Vis[i]);
+          }
+          if (state.chartShowSma50 && sma50Vis[i] !== null && Number.isFinite(sma50Vis[i])) {
+            minP = Math.min(minP, sma50Vis[i]);
+            maxP = Math.max(maxP, sma50Vis[i]);
+          }
+        }
+
+        if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
+        if (maxP <= minP) {
+          const bump = Math.max(0.01, Math.abs(minP) * 0.02);
+          minP -= bump;
+          maxP += bump;
+        }
+        const rangePad = (maxP - minP) * 0.05;
+        const yMin = Math.max(0, minP - rangePad);
+        const yMax = maxP + rangePad;
+        const ySpan = Math.max(1e-9, yMax - yMin);
+
+        const yOf = (p) => padT + ((yMax - p) / ySpan) * priceH;
+        const stepX = plotW / candles.length;
+        const xOf = (i) => padL + (i + 0.5) * stepX;
+
+        const lastBar = candles[candles.length - 1];
+        const lastClose = Number(lastBar.close_eur);
+        const lastY = yOf(lastClose);
+
+        // Horizontal grid & right EUR axis labels
+        ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const gridLines = 5;
+        for (let g = 0; g <= gridLines; g += 1) {
+          const frac = g / gridLines;
+          const val = yMax - frac * ySpan;
+          const py = padT + frac * priceH;
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.11)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+
+          if (Math.abs(py - lastY) >= 15) {
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillText(`${fmtChartPrice(val)} €`, padL + plotW + 6, py);
+          }
+        }
+
+        // Volume baseline
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        ctx.beginPath();
+        ctx.moveTo(padL, volTop + volH);
+        ctx.lineTo(padL + plotW, volTop + volH);
+        ctx.stroke();
+
+        const barW = Math.max(2, Math.min(14, stepX * 0.68));
+        if (maxVol > 0) {
+          for (let i = 0; i < candles.length; i += 1) {
+            const c = candles[i];
+            const v = Number(c.volume) || 0;
+            if (v <= 0) continue;
+            const bull = Number(c.close_eur) >= Number(c.open_eur);
+            const bh = Math.max(1.5, (v / maxVol) * (volH - 2));
+            ctx.fillStyle = bull ? "rgba(16, 185, 129, 0.28)" : "rgba(244, 63, 94, 0.28)";
+            ctx.fillRect(xOf(i) - barW / 2, volTop + volH - bh, barW, bh);
+          }
+        }
+
+        // Price series: Area or OHLCV Candlesticks
+        if (state.chartType === "area") {
+          const grad = ctx.createLinearGradient(0, padT, 0, padT + priceH);
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+          grad.addColorStop(1, "rgba(56, 189, 248, 0.01)");
+
+          ctx.beginPath();
+          for (let i = 0; i < candles.length; i += 1) {
+            const px = xOf(i);
+            const py = yOf(Number(candles[i].close_eur));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.lineTo(xOf(candles.length - 1), padT + priceH);
+          ctx.lineTo(xOf(0), padT + priceH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+        } else {
+          for (let i = 0; i < candles.length; i += 1) {
+            const c = candles[i];
+            const op = Number(c.open_eur);
+            const hi = Number(c.high_eur);
+            const lo = Number(c.low_eur);
+            const cl = Number(c.close_eur);
+            const bull = cl >= op;
+            const color = bull ? "#10b981" : "#f43f5e";
+            const cx = xOf(i);
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx, yOf(hi));
+            ctx.lineTo(cx, yOf(lo));
+            ctx.stroke();
+
+            const topY = yOf(Math.max(op, cl));
+            const botY = yOf(Math.min(op, cl));
+            const bodyH = Math.max(1.5, botY - topY);
+            ctx.fillStyle = color;
+            ctx.fillRect(cx - barW / 2, topY, barW, bodyH);
+          }
+        }
+
+        // Overlays: EMA 20 and SMA 50
+        const drawOverlay = (arr, color) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < arr.length; i += 1) {
+            const val = arr[i];
+            if (val === null || !Number.isFinite(val)) {
+              started = false;
+              continue;
+            }
+            const px = xOf(i);
+            const py = yOf(val);
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        if (state.chartShowSma50) drawOverlay(sma50Vis, "#38bdf8");
+        if (state.chartShowEma20) drawOverlay(ema20Vis, "#f59e0b");
+
+        // Last price dashed line + right axis badge
+        const isBullSeries = lastClose >= Number(candles[0].open_eur);
+        const lastAccent = isBullSeries ? "#10b981" : "#f43f5e";
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = lastAccent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, lastY);
+        ctx.lineTo(padL + plotW, lastY);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = lastAccent;
+        ctx.fillRect(padL + plotW + 2, lastY - 9, padR - 4, 18);
+        ctx.fillStyle = "#061018";
+        ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${fmtChartPrice(lastClose)}€`, padL + plotW + 5, lastY);
+
+        // X-axis date ticks
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const tickCount = Math.min(6, candles.length);
+        for (let t = 0; t < tickCount; t += 1) {
+          const idx = tickCount === 1 ? 0 : Math.round((t / (tickCount - 1)) * (candles.length - 1));
+          const cx = Math.max(padL + 30, Math.min(padL + plotW - 30, xOf(idx)));
+          const label = String(candles[idx].date || "").slice(0, 10);
+          ctx.fillText(label, cx, padT + plotH + 8);
+        }
+
+        // Crosshair hover
+        const hasHover = state.chartHoverIdx >= 0 && state.chartHoverIdx < candles.length;
+        const focusIdx = hasHover ? state.chartHoverIdx : candles.length - 1;
+        const focusBar = candles[focusIdx];
+
+        if (hasHover) {
+          const hx = xOf(focusIdx);
+          const hy = yOf(Number(focusBar.close_eur));
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.42)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, volTop + volH);
+          ctx.moveTo(padL, hy);
+          ctx.lineTo(padL + plotW, hy);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Update OHLCV HUD Bar
+        const hud = $("chartHudBar");
+        if (hud && state.chartData) {
+          const sym = state.chartData.symbol || state.chartSymbol || "";
+          const pct = Number(state.chartData.period_change_pct || 0);
+          const pctCls = pct > 0 ? "pos" : pct < 0 ? "neg" : "flat";
+          const pctSign = pct > 0 ? "+" : "";
+          const barChg = Number(focusBar.open_eur) > 0 ? ((Number(focusBar.close_eur) - Number(focusBar.open_eur)) / Number(focusBar.open_eur)) * 100 : 0;
+          const barCls = barChg >= 0 ? "pos" : "neg";
+          const emaTxt = state.chartShowEma20 && ema20Vis[focusIdx] !== null ? `<span class="hud-ema">EMA20: ${fmtChartPrice(ema20Vis[focusIdx])}€</span>` : "";
+          const smaTxt = state.chartShowSma50 && sma50Vis[focusIdx] !== null ? `<span class="hud-sma">SMA50: ${fmtChartPrice(sma50Vis[focusIdx])}€</span>` : "";
+          hud.innerHTML = `
+            <span class="hud-sym">${escapeHtml(sym)}</span>
+            <span>${escapeHtml(focusBar.date || "—")}</span>
+            <span>O: <strong class="mono">${fmtChartPrice(focusBar.open_eur)}€</strong></span>
+            <span>H: <strong class="mono">${fmtChartPrice(focusBar.high_eur)}€</strong></span>
+            <span>L: <strong class="mono">${fmtChartPrice(focusBar.low_eur)}€</strong></span>
+            <span>C: <strong class="mono ${barCls}">${fmtChartPrice(focusBar.close_eur)}€</strong></span>
+            <span>Vol: <strong class="mono">${fmtChartVol(focusBar.volume)}</strong></span>
+            <span>Periodo (${escapeHtml(state.chartData.range_key || state.chartRange)}): <strong class="mono ${pctCls}">${pctSign}${fmtNum(pct, 2)}%</strong></span>
+            <span>Rango: <strong class="mono">${fmtChartPrice(state.chartData.period_low_eur)}€–${fmtChartPrice(state.chartData.period_high_eur)}€</strong></span>
+            ${emaTxt}
+            ${smaTxt}
           `;
         }
       }
@@ -4852,22 +5863,77 @@
           return;
         }
 
-        // Match ticker symbol in Monitor (exact match first, then substring)
+        if (cmd === "ADD" || cmd === "WATCHLIST" || cmd === "ANADIR" || cmd === "AÑADIR") {
+          openAddTickerModal();
+          setFeedback("Formulario para añadir ticker personalizado");
+          return;
+        }
+
+        if (cmd === "CUSTOM" || cmd === "MIS TICKERS") {
+          setView("terminal");
+          setFilter("custom");
+          highlightPanel("panelMarkets");
+          setFeedback("Filtro aplicado: Mis Tickers personalizados");
+          return;
+        }
+
+        if (cmd === "VELAS" || cmd === "CHART" || cmd === "GP" || cmd === "MAX") {
+          setView("terminal");
+          if (cmd === "MAX") {
+            state.chartRange = "MAX";
+            document.querySelectorAll("#chartRangeGroup .seg-btn").forEach((b) => {
+              b.classList.toggle("active", b.getAttribute("data-range") === "MAX");
+            });
+          }
+          if (!state.chartSymbol && state.selectedSymbol) {
+            state.chartSymbol = state.selectedSymbol;
+          }
+          if ($("chartSymbolSelect") && state.chartSymbol) {
+            $("chartSymbolSelect").value = state.chartSymbol;
+          }
+          highlightPanel("panelChart");
+          loadOhlcvChart(false);
+          setFeedback(cmd === "MAX" ? "Gráfico de velas en rango histórico MAX" : "Visor de velas OHLCV enfocado");
+          return;
+        }
+
+        const cmdAliases = {
+          SP500: "SPY",
+          "S&P500": "SPY",
+          "S&P 500": "SPY",
+          PALANTIR: "PLTR",
+          NVIDIA: "NVDA",
+          QUALCOMM: "QCOM",
+          "MP MATERIALS": "MP",
+          MPMATERIALS: "MP",
+          "ION Q": "IONQ",
+          BITCOIN: "BTC/EUR",
+          ETHEREUM: "ETH/EUR",
+        };
+        const resolvedCmd = cmdAliases[cmd] || cmd;
+
+        // Match ticker symbol in Monitor (exact match first, then substring/name)
         const found =
-          state.normalizedAssets.find((a) => a.symbol.toUpperCase() === cmd) ||
-          state.normalizedAssets.find((a) => a.symbol.toUpperCase().includes(cmd));
+          state.normalizedAssets.find((a) => a.symbol.toUpperCase() === resolvedCmd) ||
+          state.normalizedAssets.find((a) => a.symbol.toUpperCase().includes(resolvedCmd)) ||
+          state.normalizedAssets.find((a) => a.name.toUpperCase().includes(resolvedCmd));
         if (found) {
           setView("terminal");
           setFilter("ALL");
           state.selectedSymbol = found.symbol;
+          state.chartSymbol = found.symbol;
+          if ($("chartSymbolSelect")) {
+            $("chartSymbolSelect").value = found.symbol;
+          }
           renderMarketsTable();
           renderInspector();
+          loadOhlcvChart(false);
           highlightPanel("panelMarkets");
           setFeedback(`Instrumento seleccionado: ${found.symbol}`);
           return;
         }
 
-        setFeedback(`Comando no reconocido: "${cmd}". Prueba ALL, CRYPTO, MACRO, DCA 25, AGENTS, QUANTUM, BACKTEST, PORTFOLIO, TOKEN.`);
+        setFeedback(`Comando no reconocido: "${cmd}". Prueba ALL, CRYPTO, MACRO, DCA 25, VELAS, MAX, ADD, AGENTS, QUANTUM, BACKTEST, PORTFOLIO, TOKEN.`);
       }
 
       /* ------------------------------------------------------------------ */
@@ -5001,6 +6067,7 @@
         loadCoinbaseSpread();
         loadTvSignals();
         loadPortfolio();
+        loadOhlcvChart(forceRefresh);
         if (!state.authRequired || getApiToken()) {
           evaluateAlerts();
         } else {
@@ -5069,6 +6136,12 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const addModal = $("addTickerModalBackdrop");
+          if (addModal && !addModal.hidden) {
+            e.preventDefault();
+            closeAddTickerModal();
+            return;
+          }
           const modal = $("tokenModalBackdrop");
           if (modal && !modal.hidden) {
             e.preventDefault();
@@ -5097,6 +6170,7 @@
           } else {
             setQuickButtonActive("ALL");
             setFeedback("Vista TERMINAL");
+            requestAnimationFrame(drawOhlcvChart);
           }
         });
       });
@@ -5114,6 +6188,195 @@
           setFilter(pill.getAttribute("data-filter"));
         });
       });
+
+      if ($("marketSearchInput")) {
+        $("marketSearchInput").addEventListener("input", (e) => {
+          state.searchQuery = String(e.target.value || "").trim().toLowerCase();
+          renderMarketsTable();
+        });
+      }
+
+      if ($("openAddTickerBtn")) {
+        $("openAddTickerBtn").addEventListener("click", openAddTickerModal);
+      }
+      if ($("addTickerCloseBtn")) {
+        $("addTickerCloseBtn").addEventListener("click", closeAddTickerModal);
+      }
+      if ($("addTickerCancelBtn")) {
+        $("addTickerCancelBtn").addEventListener("click", closeAddTickerModal);
+      }
+      if ($("addTickerForm")) {
+        $("addTickerForm").addEventListener("submit", submitCustomTicker);
+      }
+      if ($("addTickerModalBackdrop")) {
+        $("addTickerModalBackdrop").addEventListener("click", (e) => {
+          if (e.target === $("addTickerModalBackdrop")) {
+            closeAddTickerModal();
+          }
+        });
+      }
+      document.querySelectorAll(".custom-preset-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          if ($("customTickerSymbol")) {
+            $("customTickerSymbol").value = chip.getAttribute("data-sym") || "";
+          }
+          if ($("customTickerClass")) {
+            $("customTickerClass").value = chip.getAttribute("data-cls") || "auto";
+          }
+          if ($("customTickerName")) {
+            $("customTickerName").value = chip.getAttribute("data-name") || "";
+          }
+        });
+      });
+
+      if ($("inspFocusChartBtn")) {
+        $("inspFocusChartBtn").addEventListener("click", () => {
+          if (state.selectedSymbol && state.chartSymbol !== state.selectedSymbol) {
+            state.chartSymbol = state.selectedSymbol;
+            if ($("chartSymbolSelect")) $("chartSymbolSelect").value = state.chartSymbol;
+            loadOhlcvChart(false);
+          }
+          highlightPanel("panelChart");
+          setFeedback(`Gráfico de velas OHLCV: ${state.chartSymbol || state.selectedSymbol || "BTC/EUR"} (${state.chartRange})`);
+        });
+      }
+
+      if ($("chartSymbolSelect")) {
+        $("chartSymbolSelect").addEventListener("change", (e) => {
+          const sym = String(e.target.value || "").trim();
+          if (!sym) return;
+          state.chartSymbol = sym;
+          if (state.normalizedAssets.some((a) => a.symbol === sym)) {
+            state.selectedSymbol = sym;
+            renderMarketsTable();
+            renderInspector();
+          }
+          loadOhlcvChart(false);
+        });
+      }
+
+      document.querySelectorAll("#chartRangeGroup .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextRange = btn.getAttribute("data-range") || "1Y";
+          state.chartRange = nextRange;
+          document.querySelectorAll("#chartRangeGroup .seg-btn").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          loadOhlcvChart(false);
+        });
+      });
+
+      document.querySelectorAll("#chartTypeGroup .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.chartType = btn.getAttribute("data-type") || "candles";
+          document.querySelectorAll("#chartTypeGroup .seg-btn").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          drawOhlcvChart();
+        });
+      });
+
+      if ($("toggleEma20Btn")) {
+        $("toggleEma20Btn").addEventListener("click", () => {
+          state.chartShowEma20 = !state.chartShowEma20;
+          $("toggleEma20Btn").classList.toggle("active", state.chartShowEma20);
+          drawOhlcvChart();
+        });
+      }
+      if ($("toggleSma50Btn")) {
+        $("toggleSma50Btn").addEventListener("click", () => {
+          state.chartShowSma50 = !state.chartShowSma50;
+          $("toggleSma50Btn").classList.toggle("active", state.chartShowSma50);
+          drawOhlcvChart();
+        });
+      }
+
+      if ($("chartZoomInBtn")) {
+        $("chartZoomInBtn").addEventListener("click", () => adjustChartZoom(0.72));
+      }
+      if ($("chartZoomOutBtn")) {
+        $("chartZoomOutBtn").addEventListener("click", () => adjustChartZoom(1.38));
+      }
+      if ($("chartZoomResetBtn")) {
+        $("chartZoomResetBtn").addEventListener("click", () => {
+          state.chartZoomCount = 0;
+          state.chartPanOffset = 0;
+          drawOhlcvChart();
+        });
+      }
+      if ($("chartExpandBtn")) {
+        $("chartExpandBtn").addEventListener("click", () => {
+          state.chartExpanded = !state.chartExpanded;
+          const wrap = $("chartCanvasWrap");
+          if (wrap) wrap.classList.toggle("expanded", state.chartExpanded);
+          $("chartExpandBtn").classList.toggle("active", state.chartExpanded);
+          $("chartExpandBtn").textContent = state.chartExpanded ? "🗗 Compactar" : "⛶ Ampliar";
+          setTimeout(drawOhlcvChart, 210);
+        });
+      }
+
+      if ($("candlesCanvas")) {
+        let isDraggingChart = false;
+        let dragStartX = 0;
+        let dragStartPan = 0;
+        const canvas = $("candlesCanvas");
+
+        canvas.addEventListener("mousedown", (e) => {
+          isDraggingChart = true;
+          dragStartX = e.clientX;
+          dragStartPan = state.chartPanOffset;
+        });
+
+        window.addEventListener("mouseup", () => {
+          isDraggingChart = false;
+        });
+
+        canvas.addEventListener("mousemove", (e) => {
+          const candles = getVisibleChartCandles();
+          if (!candles.length) return;
+          const rect = canvas.getBoundingClientRect();
+          const padL = 12;
+          const padR = 84;
+          const plotW = Math.max(40, rect.width - padL - padR);
+          if (isDraggingChart && state.chartZoomCount > 0 && candles.length < (state.chartData ? state.chartData.candles.length : 0)) {
+            const total = state.chartData.candles.length;
+            const pxPerBar = plotW / Math.max(1, candles.length);
+            const deltaBars = Math.round((e.clientX - dragStartX) / Math.max(4, pxPerBar));
+            const maxPan = Math.max(0, total - candles.length);
+            state.chartPanOffset = Math.max(0, Math.min(maxPan, dragStartPan + deltaBars));
+            drawOhlcvChart();
+            return;
+          }
+          const relX = e.clientX - rect.left - padL;
+          const idx = Math.floor((relX / plotW) * candles.length);
+          const clamped = Math.max(0, Math.min(candles.length - 1, idx));
+          if (relX < 0 || relX > plotW) {
+            state.chartHoverIdx = -1;
+          } else {
+            state.chartHoverIdx = clamped;
+          }
+          drawOhlcvChart();
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+          state.chartHoverIdx = -1;
+          drawOhlcvChart();
+        });
+
+        canvas.addEventListener(
+          "wheel",
+          (e) => {
+            if (!state.chartData || !Array.isArray(state.chartData.candles) || state.chartData.candles.length < 15) {
+              return;
+            }
+            e.preventDefault();
+            adjustChartZoom(e.deltaY > 0 ? 1.2 : 0.84);
+          },
+          { passive: false }
+        );
+
+        window.addEventListener("resize", drawOhlcvChart);
+      }
 
       $("liveToggle").addEventListener("change", (e) => {
         handleLiveToggle(e.target.checked);

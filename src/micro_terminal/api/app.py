@@ -20,12 +20,20 @@ from micro_terminal.academy import AcademyCatalog, get_academy_catalog
 from micro_terminal.agents import SwarmBriefing, run_swarm_briefing
 from micro_terminal.config import Settings
 from micro_terminal.connectors import (
+    AssetQuote,
+    ChartRange,
+    CustomTickerCreate,
+    CustomTickerItem,
+    CustomWatchlistConnector,
+    CustomWatchlistStore,
     FearGreedReading,
+    ForexConnector,
     HistoricalCandlesConnector,
     HistoricalSeries,
     MacroConnector,
     MacroSnapshot,
     MarketSnapshot,
+    OhlcvChartSeries,
     SQLiteCandleStore,
     SQLiteQuoteCache,
     SentimentConnector,
@@ -210,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             live=live,
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
+            watchlist_db_path=cfg.watchlist_db_path,
         )
         return {q.symbol.upper(): q.price_eur for q in snapshot.quotes}
 
@@ -259,7 +268,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "form-action 'self'; "
             "frame-ancestors 'none'"
         )
-        if request.url.path.startswith(("/api/portfolio", "/api/alerts", "/api/webhooks")):
+        if request.url.path.startswith(
+            ("/api/portfolio", "/api/alerts", "/api/webhooks", "/api/watchlist")
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -283,6 +294,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ttl_sec=cfg.cache_ttl_sec,
             force_refresh=force_refresh,
             fred_api_key=cfg.fred_api_key,
+            watchlist_db_path=cfg.watchlist_db_path,
         )
 
     @application.post("/api/dca/plan")
@@ -313,6 +325,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
             fred_api_key=cfg.fred_api_key,
+            watchlist_db_path=cfg.watchlist_db_path,
         )
         holdings = payload.current_holdings
         if payload.use_portfolio_holdings and holdings is None:
@@ -476,6 +489,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cache_db_path=cfg.cache_db_path,
             ttl_sec=cfg.cache_ttl_sec,
             fred_api_key=cfg.fred_api_key,
+            watchlist_db_path=cfg.watchlist_db_path,
         )
         try:
             return await asyncio.to_thread(
@@ -524,6 +538,125 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             macro=macro_res,
             fear_greed=fg_res,
             fetched_at=datetime.now(UTC).isoformat(),
+        )
+
+    @application.get("/api/watchlist")
+    async def list_custom_watchlist() -> list[CustomTickerItem]:
+        try:
+            return await asyncio.to_thread(
+                lambda: CustomWatchlistStore(cfg.watchlist_db_path).list_items()
+            )
+        except sqlite3.Error as exc:
+            raise HTTPException(
+                status_code=503, detail="Watchlist SQLite temporalmente no disponible."
+            ) from exc
+
+    @application.post(
+        "/api/watchlist",
+        dependencies=[Depends(_require_write_access)],
+    )
+    async def add_custom_watchlist_ticker(
+        payload: CustomTickerCreate,
+        live: bool = True,
+    ) -> AssetQuote:
+        try:
+            builtin_snap = await fetch_market_snapshot(
+                live=False,
+                cache_db_path=cfg.cache_db_path,
+                ttl_sec=cfg.cache_ttl_sec,
+                fred_api_key=cfg.fred_api_key,
+            )
+            fx_rates: dict[str, float] | None = None
+            if live:
+                cache = SQLiteQuoteCache(db_path=cfg.cache_db_path, ttl_sec=cfg.cache_ttl_sec)
+                fx_quotes = await ForexConnector(cache=cache).fetch_quotes(live=True)
+                fx_rates = {
+                    fq.symbol.split("/")[1]: fq.price_eur
+                    for fq in fx_quotes
+                    if fq.symbol.startswith("EUR/") and "/" in fq.symbol and fq.price_eur > 0
+                }
+            conn = CustomWatchlistConnector(CustomWatchlistStore(cfg.watchlist_db_path))
+            return await conn.add_ticker(
+                payload,
+                live=live,
+                fx_rates=fx_rates,
+                existing_builtin_quotes=builtin_snap.quotes,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except sqlite3.Error as exc:
+            raise HTTPException(
+                status_code=503, detail="Watchlist SQLite temporalmente no disponible."
+            ) from exc
+
+    @application.delete(
+        "/api/watchlist/{symbol:path}",
+        dependencies=[Depends(_require_write_access)],
+    )
+    async def delete_custom_watchlist_ticker(symbol: str) -> dict[str, object]:
+        clean_symbol = symbol.strip().upper()
+        if not clean_symbol or len(clean_symbol) > 32 or any(ord(ch) < 32 for ch in clean_symbol):
+            raise HTTPException(status_code=400, detail="symbol inválido o vacío.")
+        try:
+            deleted = await asyncio.to_thread(
+                lambda: CustomWatchlistStore(cfg.watchlist_db_path).delete(clean_symbol)
+            )
+        except sqlite3.Error as exc:
+            raise HTTPException(
+                status_code=503, detail="Watchlist SQLite temporalmente no disponible."
+            ) from exc
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Ticker personalizado no encontrado")
+        return {"deleted": True, "symbol": clean_symbol}
+
+    @application.get("/api/chart/{symbol:path}")
+    async def get_ohlcv_chart(
+        symbol: str,
+        range_key: ChartRange = Query(default="1Y"),
+        live: bool = False,
+        force_refresh: bool = False,
+    ) -> OhlcvChartSeries:
+        clean_symbol = symbol.strip().upper()
+        if (
+            not clean_symbol
+            or len(clean_symbol) > 40
+            or ".." in clean_symbol
+            or any(ord(ch) < 32 for ch in clean_symbol)
+        ):
+            raise HTTPException(status_code=400, detail="symbol inválido o vacío.")
+
+        hint_price: float | None = None
+        try:
+            custom_item = await asyncio.to_thread(
+                lambda: CustomWatchlistStore(cfg.watchlist_db_path).get(clean_symbol)
+            )
+            if custom_item is not None:
+                hint_price = custom_item.fallback_price_eur
+        except sqlite3.Error:
+            hint_price = None
+
+        fx_rates: dict[str, float] | None = None
+        if live:
+            cache = SQLiteQuoteCache(db_path=cfg.cache_db_path, ttl_sec=cfg.cache_ttl_sec)
+            fx_quotes = await ForexConnector(cache=cache).fetch_quotes(live=True)
+            fx_rates = {
+                fq.symbol.split("/")[1]: fq.price_eur
+                for fq in fx_quotes
+                if fq.symbol.startswith("EUR/") and "/" in fq.symbol and fq.price_eur > 0
+            }
+
+        store = SQLiteCandleStore(
+            db_path=cfg.candles_db_path,
+            ttl_sec=max(300, cfg.cache_ttl_sec),
+        )
+        connector = HistoricalCandlesConnector(store=store)
+        return await connector.fetch_ohlcv_chart(
+            symbol=clean_symbol,
+            range_key=range_key,
+            live=live,
+            force_refresh=force_refresh,
+            fx_rates=fx_rates,
+            base_price_hint_eur=hint_price,
         )
 
     @application.get("/api/history/{symbol:path}")
