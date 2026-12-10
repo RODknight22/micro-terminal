@@ -22,8 +22,10 @@ Abre en tu navegador `http://127.0.0.1:8000`.
 Puedes escribir comandos rápidos arriba (pulsa `/` o `Ctrl+K` para enfocar) o hacer clic en los botones de Modo Sencillo:
 
 - `ALL` — Vista global de los 5 mercados en EUR
-- `CRYPTO` — Criptomonedas (`BTC/EUR`, `ETH/EUR`, `SOL/EUR`)
-- `STOCKS` — Acciones y ETFs globales fraccionables (`VWCE.DE`, `CSPX.L`, `ASML.AS`, `MSFT`)
+- `CRYPTO` — 12 criptomonedas en EUR (`BTC/EUR`, `ETH/EUR`, `SOL/EUR`, `XRP/EUR`, `ADA/EUR`, `AVAX/EUR`, `LINK/EUR`, `DOT/EUR`, `DOGE/EUR`, `SUI/EUR`, `RENDER/EUR`, `NEAR/EUR`)
+- `STOCKS` — 27 acciones y ETFs globales (`VWCE.DE`, `SPY`, `VUAA.DE`, `CSPX.L`, `PLTR`, `IONQ`, `NVDA`, `QCOM`, `MP`, `ASML.AS`, `MSFT`, etc.) + búsqueda instantánea
+- `VELAS` / `MAX` — Visor interactivo in-app de velas OHLCV en EUR (`1M`–`MAX` histórico completo, volumen, EMA 20 / SMA 50, zoom y paneo)
+- `ADD` — `Watchlist SQLite` personalizada (`POST /api/watchlist`) para añadir o quitar cualquier ticker/token manualmente
 - `FX` — Divisas del BCE (`EUR/USD`, `EUR/GBP`, `EUR/CHF`, `EUR/JPY`, `EUR/MXN`) con variación 24h real
 - `BONDS` — Curva de tipos Eurozona BCE + `XEON.DE` / `EUNH.DE`
 - `REIT` — Bienes raíces cotizados (`MRL.MC`, `COL.MC`, `O`, `IWDP.L`) + spread vs Bono 10Y
