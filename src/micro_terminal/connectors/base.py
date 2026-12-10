@@ -26,6 +26,7 @@ class AssetQuote(BaseModel):
     fee_hint: str = "0% fraccionado / ETF"
     source: str
     is_live: bool = False
+    is_custom: bool = False
     tradingview_url: str = ""
     info_url: str = ""
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+from urllib.parse import quote
 
 from micro_terminal.connectors.base import AssetQuote, SQLiteQuoteCache
 
@@ -12,7 +13,7 @@ try:
 except ImportError:  # pragma: no cover
     httpx = None  # type: ignore[assignment]
 
-CACHE_KEY = "equities:quotes:v1"
+CACHE_KEY = "equities:quotes:v2"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=2d"
 
 
@@ -78,6 +79,270 @@ def _fallback_quotes() -> list[AssetQuote]:
             source="equities-fallback",
             is_live=False,
         ),
+        AssetQuote(
+            symbol="SPY",
+            name="SPDR S&P 500 ETF Trust — S&P 500 (EUR eq.)",
+            asset_class="equities",
+            price_eur=552.40,
+            change_24h_pct=0.58,
+            yield_pct=1.22,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado / 0.09% TER",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="VUAA.DE",
+            name="Vanguard S&P 500 UCITS ETF (EUR)",
+            asset_class="equities",
+            price_eur=108.65,
+            change_24h_pct=0.61,
+            yield_pct=1.24,
+            min_order_eur=1.0,
+            fee_hint="0% plan ahorro ETF / 0.07% TER",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="PLTR",
+            name="Palantir Technologies Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=76.40,
+            change_24h_pct=2.35,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="IONQ",
+            name="IonQ Inc. — Quantum Computing (EUR eq.)",
+            asset_class="equities",
+            price_eur=34.80,
+            change_24h_pct=3.10,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="NVDA",
+            name="NVIDIA Corp. (EUR eq.)",
+            asset_class="equities",
+            price_eur=126.90,
+            change_24h_pct=1.84,
+            yield_pct=0.03,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="QCOM",
+            name="QUALCOMM Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=149.30,
+            change_24h_pct=0.92,
+            yield_pct=2.12,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="MP",
+            name="MP Materials Corp. — Rare Earths (EUR eq.)",
+            asset_class="equities",
+            price_eur=21.45,
+            change_24h_pct=1.28,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="AMD",
+            name="Advanced Micro Devices Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=112.60,
+            change_24h_pct=1.40,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="AVGO",
+            name="Broadcom Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=204.50,
+            change_24h_pct=1.18,
+            yield_pct=1.15,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="TSM",
+            name="TSMC ADR — Taiwan Semiconductor (EUR eq.)",
+            asset_class="equities",
+            price_eur=182.30,
+            change_24h_pct=1.05,
+            yield_pct=1.45,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="RGTI",
+            name="Rigetti Computing Inc. — Quantum (EUR eq.)",
+            asset_class="equities",
+            price_eur=9.85,
+            change_24h_pct=2.75,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="QBTS",
+            name="D-Wave Quantum Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=6.40,
+            change_24h_pct=1.90,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="AAPL",
+            name="Apple Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=218.50,
+            change_24h_pct=0.65,
+            yield_pct=0.45,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="GOOGL",
+            name="Alphabet Inc. Class A (EUR eq.)",
+            asset_class="equities",
+            price_eur=176.20,
+            change_24h_pct=0.88,
+            yield_pct=0.42,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="AMZN",
+            name="Amazon.com Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=206.80,
+            change_24h_pct=1.12,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="META",
+            name="Meta Platforms Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=594.00,
+            change_24h_pct=0.94,
+            yield_pct=0.35,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="TSLA",
+            name="Tesla Inc. (EUR eq.)",
+            asset_class="equities",
+            price_eur=352.40,
+            change_24h_pct=-0.72,
+            yield_pct=0.0,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="EQQQ.DE",
+            name="Invesco EQQQ Nasdaq-100 UCITS ETF (EUR)",
+            asset_class="equities",
+            price_eur=472.30,
+            change_24h_pct=0.82,
+            yield_pct=0.55,
+            min_order_eur=1.0,
+            fee_hint="0% plan ahorro ETF / 0.30% TER",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="SAP.DE",
+            name="SAP SE (XETRA)",
+            asset_class="equities",
+            price_eur=248.60,
+            change_24h_pct=0.68,
+            yield_pct=0.95,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="SAN.MC",
+            name="Banco Santander S.A. (BME)",
+            asset_class="equities",
+            price_eur=5.18,
+            change_24h_pct=0.45,
+            yield_pct=3.95,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="IBE.MC",
+            name="Iberdrola S.A. (BME)",
+            asset_class="equities",
+            price_eur=13.62,
+            change_24h_pct=0.32,
+            yield_pct=4.35,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
+        AssetQuote(
+            symbol="ITX.MC",
+            name="Industria de Diseño Textil — Inditex (BME)",
+            asset_class="equities",
+            price_eur=51.40,
+            change_24h_pct=0.54,
+            yield_pct=3.05,
+            min_order_eur=1.0,
+            fee_hint="0% fraccionado desde 1 EUR",
+            source="equities-fallback",
+            is_live=False,
+        ),
     ]
 
 
@@ -119,8 +384,8 @@ class EquitiesConnector:
         fx_rates: dict[str, float],
     ) -> AssetQuote:
         try:
-            url = YAHOO_CHART_URL.format(symbol=fallback.symbol)
-            resp = await client.get(url, headers={"User-Agent": "micro-terminal/0.4"})
+            url = YAHOO_CHART_URL.format(symbol=quote(fallback.symbol, safe="=-."))
+            resp = await client.get(url, headers={"User-Agent": "micro-terminal/0.5"})
             resp.raise_for_status()
             data = resp.json()
             result = data["chart"]["result"][0]
@@ -140,9 +405,10 @@ class EquitiesConnector:
                 return fallback
 
             change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
+            rounded_price = round(price_eur, 4 if price_eur < 10 else 2)
             return fallback.model_copy(
                 update={
-                    "price_eur": round(price_eur, 2),
+                    "price_eur": rounded_price,
                     "change_24h_pct": round(change_pct, 2),
                     "source": "yahoo-chart-live",
                     "is_live": True,
@@ -157,7 +423,7 @@ class EquitiesConnector:
         force_refresh: bool = False,
         fx_rates: dict[str, float] | None = None,
     ) -> list[AssetQuote]:
-        """Obtiene VWCE.DE, CSPX.L, MEUD.PA, ASML.AS y MSFT normalizados en EUR."""
+        """Obtiene el catálogo ampliado de ETFs y acciones globales/UE en EUR."""
         fallbacks = _fallback_quotes()
         if not live:
             return fallbacks
@@ -175,12 +441,13 @@ class EquitiesConnector:
 
         rates = {**_FALLBACK_FX_RATES, **(fx_rates or {})}
         try:
-            async with httpx.AsyncClient(timeout=2.5) as client:
+            limits = httpx.Limits(max_connections=30, max_keepalive_connections=15)
+            async with httpx.AsyncClient(timeout=2.5, limits=limits) as client:
                 quotes = await asyncio.gather(
                     *(self._fetch_single_yahoo(client, fb, rates) for fb in fallbacks)
                 )
             result = list(quotes)
-            if all(q.is_live for q in result) and self.cache is not None:
+            if any(q.is_live for q in result) and self.cache is not None:
                 self.cache.set(CACHE_KEY, [q.model_dump() for q in result])
             return result
         except Exception:
